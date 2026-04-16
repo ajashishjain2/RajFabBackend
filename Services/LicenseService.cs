@@ -746,7 +746,35 @@ namespace RajFabAPI.Services
 
                 var licenseData = await GetByIdAsync(licenseId);
 
-                var certificateUrl = await GenerateFactoryLicensePdf(licenseData, true);
+                // Get user details (Approval Authority - the signer)
+                var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
+                if (user == null)
+                    throw new KeyNotFoundException("User not found");
+
+                var officePost = await (
+                    from ur in _context.UserRoles
+                    join r in _context.Roles on ur.RoleId equals r.Id
+                    join p in _context.Posts on r.PostId equals p.Id
+                    join o in _context.Offices on r.OfficeId equals o.Id
+                    join c in _context.Cities on o.CityId equals c.Id
+                    where ur.UserId == userId
+                    select new
+                    {
+                        OfficeName = o.Name,
+                        PostName = p.Name,
+                        CityName = c.Name,
+                        PostId = p.Id
+                    }
+                ).FirstOrDefaultAsync();
+
+                if (officePost == null)
+                {
+                    throw new Exception("No office post found for this user");
+                }
+
+                var officePostName = officePost.PostName + ", " + officePost.CityName + ", Rajasthan";
+
+                var certificateUrl = await GenerateFactoryLicenseCertificatePdf(licenseData, officePostName, user.FullName);
 
                 var module = await _context.Set<FormModule>().FirstOrDefaultAsync(m => m.Name == ApplicationTypeNames.FactoryLicense)
                     ?? throw new InvalidOperationException("FactoryLicense module not found.");
@@ -828,10 +856,12 @@ namespace RajFabAPI.Services
             var boldFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD);
             var regularFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA);
 
+            DateOnly footerDate = DateOnly.FromDateTime(DateTime.Today);
+
             using var writer = new PdfWriter(filePath);
             using var pdf = new PdfDocument(writer);
             pdf.AddEventHandler(PdfDocumentEvent.END_PAGE,
-                new FactoryLicensePageBorderAndFooterEventHandler(boldFont, regularFont, DateTime.Now.ToString("dd/MM/yyyy")));
+                new FactoryLicensePageBorderAndFooterEventHandler(boldFont, regularFont, footerDate));
             using var document = new PdfDoc(pdf);
             document.SetMargins(40, 40, 130, 40);
 
@@ -1198,6 +1228,233 @@ namespace RajFabAPI.Services
             return filePath;
         }
 
+        public async Task<string> GenerateFactoryLicenseCertificatePdf(FactoryLicenseData application, string postName, string userName)
+        {
+            var fileName = $"factory_license_certificate_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+            var uploadPath = Path.Combine(_environment.WebRootPath, "certificates");
+            Directory.CreateDirectory(uploadPath);
+            var filePath = Path.Combine(uploadPath, fileName);
+
+            var httpContext = _httpContextAccessor.HttpContext
+                ?? throw new InvalidOperationException("HTTP context unavailable");
+            var request = httpContext.Request;
+            var baseUrl = _config["BaseUrl"] ?? $"{request.Scheme}://{request.Host}";
+            var fileUrl = $"{baseUrl}/certificates/{fileName}";
+
+            var boldFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD);
+            var regularFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA);
+            using (var writer = new PdfWriter(filePath))
+            using (var pdf = new PdfDocument(writer))
+            using (var document = new Document(pdf))
+            {
+                DateOnly footerDate = DateOnly.FromDateTime(DateTime.Today);
+
+                // Use the event handler for consistent border and footer UI
+                pdf.AddEventHandler(PdfDocumentEvent.END_PAGE,
+                    new FactoryLicensePageBorderAndFooterEventHandler(boldFont, regularFont, footerDate, "wwwroot/chief_signature.jpg", postName, userName));
+
+                document.SetMargins(40, 40, 130, 40);
+
+                var header = new Paragraph()
+                    .SetTextAlignment(TextAlignment.CENTER)
+                    .SetMarginBottom(10f);
+                header.Add(new Text("Form-10 \n").SetFont(boldFont).SetFontSize(12));
+                header.Add(new Text("(see rule 11(1))\n").SetFont(boldFont).SetFontSize(10));
+                header.Add(new Text("Common License for Factory and Establishments\n\n").SetFont(regularFont).SetFontSize(10));
+                document.Add(header);
+
+                document.Add(new Paragraph("Government of Rajasthan")
+                    .SetFont(regularFont).SetFontSize(10).SetMarginBottom(10f));
+
+                var idTable = new Table(new float[] { 1f, 1f }).UseAllAvailableWidth().SetMarginBottom(10f);
+                idTable.AddCell(new Cell().Add(new Paragraph($"Registration No: {application.FactoryLicense.FactoryRegistrationNumber}\nLicence No: {application.FactoryLicense.FactoryLicenseNumber}").SetFont(boldFont)).SetBorder(Border.NO_BORDER));
+                idTable.AddCell(new Cell().Add(new Paragraph($"Date: {footerDate}\nFee Rs. {application.FactoryLicense.Amount}").SetFont(boldFont).SetTextAlignment(TextAlignment.RIGHT)).SetBorder(Border.NO_BORDER));
+                document.Add(idTable);
+
+                document.Add(new Paragraph($"A common licence containing the following particulars is hereby granted under the Occupational Safety, Health and Working Conditions Code, 2020 to {application.EstFullDetails.EstablishmentDetail.Name}")
+                    .SetFont(regularFont).SetFontSize(10).SetMarginBottom(10f));
+
+                // ═════════════════════════════════════════════════════════════════════════
+                // 1. Nature of work — tick-mark options (two columns)
+                // ═════════════════════════════════════════════════════════════════════════
+                _ = document.Add(new Paragraph("1. Nature of work carried on in the establishment")
+                    .SetFont(regularFont).SetFontSize(9)
+                    .SetMarginBottom(3f));
+
+                string selectedType = application.EstFullDetails.EstablishmentTypes[0] ?? "Factory";
+
+                var natureTable = new PdfTable(new float[] { 1f, 1f })
+                    .UseAllAvailableWidth()
+                    .SetBorder(Border.NO_BORDER)
+                    .SetMarginBottom(4f);
+
+                PdfCell BuildNatureCell(string code, string label, bool isSelected)
+                {
+                    Paragraph para;
+                    if (isSelected)
+                    {
+                        para = new Paragraph($"\u2611 {code} {label}")  // ☑ prefix when selected
+                            .SetFont(boldFont).SetFontSize(9);
+                    }
+                    else
+                    {
+                        // strikethrough: underline offset at mid-height (approx 3pt for size 9)
+                        para = new Paragraph()
+                            .Add(new Text($"{code} {label}")
+                                .SetFont(regularFont).SetFontSize(9)
+                                .SetUnderline(0.5f, 3f));  // 3pt above baseline ≈ line-through for size 9
+                    }
+
+                    return new PdfCell()
+                        .Add(para)
+                        .SetBorder(Border.NO_BORDER)
+                        .SetPaddingLeft(20f);
+                }
+
+                void AddNatureRow(string leftCode, string leftLabel, string rightCode, string rightLabel)
+                {
+                    bool lSel = selectedType.IndexOf(leftLabel, StringComparison.OrdinalIgnoreCase) >= 0;
+                    bool rSel = selectedType.IndexOf(rightLabel, StringComparison.OrdinalIgnoreCase) >= 0;
+                    _ = natureTable.AddCell(BuildNatureCell(leftCode, leftLabel, lSel));
+                    _ = natureTable.AddCell(BuildNatureCell(rightCode, rightLabel, rSel));
+                }
+
+                // Add rows
+                AddNatureRow("(a)", "Factory", "(b)", "Building and Other Construction Works");
+                AddNatureRow("(c)", "Contract work", "(d)", "any other work (not covered above)");
+
+                // Add table to document
+                _ = document.Add(natureTable);
+
+                _ = document.Add(new Paragraph("Details of the Factory, Establishment, BOCW, Contract Work, etc. :")
+               .SetFont(regularFont).SetFontSize(9)
+               .SetMarginBottom(3f));
+                // 3(a) — Factories
+                _ = document.Add(new Paragraph("3. (a) For factories")
+                    .SetFont(regularFont).SetFontSize(9)
+                    .SetMarginLeft(10f).SetMarginBottom(3f));
+
+                // wider col 3 so occupier/manager names don't word-split
+                var factTable = new PdfTable(new float[] { 100f, 160f, 180f, 80f })
+                    .UseAllAvailableWidth().SetMarginBottom(10f);
+
+                foreach (var h in new[]
+                {
+                "Details of the\nmanufacturing process\n(Type / Details)",
+                "Factory Name and Full postal\naddress and situation of the\nfactory along with plan\napproval details",
+                "Name of the occupier\nand manager",
+                "Maximum\nnumber of\nworkers"
+            })
+                    _ = factTable.AddCell(CertHeaderCell(h, boldFont));
+
+                for (int i = 1; i <= 4; i++)
+                    _ = factTable.AddCell(CertIndexCell(i.ToString(), regularFont));
+
+                // Col 1: Type + Details
+                string factTypeVal = string.IsNullOrWhiteSpace(application.EstFullDetails.Factory.ManufacturingType) && string.IsNullOrWhiteSpace(application.EstFullDetails.Factory.ManufacturingDetail)
+                    ? "-----"
+                    : $"Type: {(string.IsNullOrWhiteSpace(application.EstFullDetails.Factory.ManufacturingType) ? "-" : application.EstFullDetails.Factory.ManufacturingType)}\nDetails: {(string.IsNullOrWhiteSpace(application.EstFullDetails.Factory.ManufacturingDetail) ? "-" : application.EstFullDetails.Factory.ManufacturingDetail)}";
+                _ = factTable.AddCell(CertDataCell(factTypeVal, regularFont));
+
+                // Col 2: Name + Address
+                string factAddrVal = string.IsNullOrWhiteSpace(application.EstFullDetails.EstablishmentDetail.Name) && string.IsNullOrWhiteSpace(application.EstFullDetails.Factory.AddressLine1)
+                    ? "-----"
+                    : string.Join("\n", new[]
+                    {
+                        string.IsNullOrWhiteSpace(application.EstFullDetails.EstablishmentDetail.Name) ? null : $"Name: {application.EstFullDetails.EstablishmentDetail.Name}",
+                        string.IsNullOrWhiteSpace(application.EstFullDetails.Factory.AddressLine1)    ? null : $"Address: {application.EstFullDetails.Factory.AddressLine1}"
+                    }.Where(s => s != null)!);
+                _ = factTable.AddCell(CertDataCell(factAddrVal, regularFont).SetTextAlignment(TextAlignment.CENTER));
+
+                // Col 3: Occupier + Manager names (no address)
+                string occupierManagerVal = string.IsNullOrWhiteSpace(application.EstFullDetails.EstablishmentDetail.Name) && string.IsNullOrWhiteSpace(application.EstFullDetails.Factory.ManagerDetail.Name)
+                    ? "-----"
+                    : string.Join("\n", new[]
+                    {
+                        string.IsNullOrWhiteSpace(application.EstFullDetails.Factory.EmployerDetail.Name) ? null : $"Occupier: {application.EstFullDetails.Factory.EmployerDetail.Name}",
+                        string.IsNullOrWhiteSpace(application.EstFullDetails.Factory.ManagerDetail.Name)  ? null : $"Manager: {application.EstFullDetails.Factory.ManagerDetail.Name}"
+                    }.Where(s => s != null)!);
+                _ = factTable.AddCell(CertDataCell(occupierManagerVal, regularFont));
+
+                // Col 4: Max workers
+                _ = factTable.AddCell(CertDataCell(application.EstFullDetails.Factory.NumberOfWorker.HasValue ? application.EstFullDetails.Factory.NumberOfWorker.Value.ToString() : "-----", regularFont)
+                    .SetTextAlignment(TextAlignment.CENTER));
+
+                _ = document.Add(factTable);
+
+
+
+                // ═════════════════════════════════════════════════════════════════════════
+            // 2. Details of the establishment  a–d
+            // ═════════════════════════════════════════════════════════════════════════
+            _ = document.Add(new Paragraph("2. Details of the establishment:")
+                .SetFont(regularFont).SetFontSize(9)
+                .SetMarginTop(4f).SetMarginBottom(3f));
+
+            var detRows = new[]
+            {
+                ("a.", "Total Number of employees engaged directly in the establishment:",      application.EstFullDetails.EstablishmentDetail.TotalNumberOfEmployee),
+                ("b.", "Total Number of the employees engaged through contractor:",             application.EstFullDetails.EstablishmentDetail.TotalNumberOfContractEmployee),
+                ("c.", "Total Number of Contractors and their details:",                        application.EstFullDetails.ContractorDetail?.Count() ?? 0),
+                ("d.", "Number of inter-state migrant workers engaged:",                        application.EstFullDetails.EstablishmentDetail.TotalNumberOfInterstateWorker),
+                ("e.", "Total Employees:", (application.EstFullDetails.EstablishmentDetail.TotalNumberOfEmployee) + (application.EstFullDetails.EstablishmentDetail.TotalNumberOfContractEmployee) + (application.EstFullDetails.EstablishmentDetail.TotalNumberOfInterstateWorker)),
+            };
+
+
+            foreach (var (letter, label, value) in detRows)
+            {
+                var row = new PdfTable(new float[] { 20f, 320f, 80f })
+                    .UseAllAvailableWidth().SetBorder(Border.NO_BORDER).SetMarginBottom(1f);
+                _ = row.AddCell(new PdfCell()
+                    .Add(new Paragraph(letter).SetFont(regularFont).SetFontSize(9))
+                    .SetBorder(Border.NO_BORDER).SetPaddingLeft(20f));
+                _ = row.AddCell(new PdfCell()
+                    .Add(new Paragraph(label).SetFont(regularFont).SetFontSize(9))
+                    .SetBorder(Border.NO_BORDER));
+                _ = row.AddCell(new PdfCell()
+                    .Add(new Paragraph(value.ToString()).SetFont(regularFont).SetFontSize(9))
+                    .SetBorder(Border.NO_BORDER));
+                _ = document.Add(row);
+            }
+            _ = document.Add(new Paragraph("").SetMarginBottom(6f));
+
+
+                var detailsTable = new Table(new float[] { 150f, 350f }).UseAllAvailableWidth().SetMarginBottom(15f);
+
+                detailsTable.AddCell(CreateLabelCell("Name of Factory/Establishment", boldFont));
+                detailsTable.AddCell(CreateValueCell(application.EstFullDetails.EstablishmentDetail.Name, regularFont));
+
+                detailsTable.AddCell(CreateLabelCell("Full Postal Address", boldFont));
+                detailsTable.AddCell(CreateValueCell($"{application.EstFullDetails.Factory.AddressLine1}, {application.EstFullDetails.Factory.AddressLine2}, {application.EstFullDetails.Factory.Area}", regularFont));
+
+                detailsTable.AddCell(CreateLabelCell("Manufacturing Process", boldFont));
+                detailsTable.AddCell(CreateValueCell(application.EstFullDetails.Factory.ManufacturingDetail, regularFont));
+
+                detailsTable.AddCell(CreateLabelCell("Max Workers Employed", boldFont));
+                detailsTable.AddCell(CreateValueCell(application.EstFullDetails.Factory.NumberOfWorker.ToString(), regularFont));
+
+                detailsTable.AddCell(CreateLabelCell("Installed Power (HP/KW)", boldFont));
+                detailsTable.AddCell(CreateValueCell(application.EstFullDetails.Factory.SanctionedLoad.ToString(), regularFont));
+
+                document.Add(detailsTable);
+
+                document.Add(new Paragraph("Conditions of Licence:").SetFont(boldFont).SetUnderline());
+                var list = new List().SetSymbolIndent(12).SetListSymbol(ListNumberingType.DECIMAL).SetFont(regularFont).SetFontSize(9);
+                list.Add("The number of workers shall not exceed the maximum number specified in the license.");
+                list.Add("The employer shall intimate changes in workers or conditions within 30 days.");
+                list.Add("Commencement/completion of work must be intimated in Form-IV electronically.");
+                list.Add("A copy of this licence shall be displayed at conspicuous places at the premises.");
+                document.Add(list);
+            }
+            return fileUrl;
+        }
+
+        private Cell CreateLabelCell(string text, PdfFont font) =>
+            new Cell().Add(new Paragraph(text).SetFont(font).SetFontSize(10)).SetPadding(5f);
+
+        private Cell CreateValueCell(string text, PdfFont font) =>
+            new Cell().Add(new Paragraph(text ?? "-").SetFont(font).SetFontSize(10)).SetPadding(5f);
+
         // ─────────────────────────────────────────────────────────────────────────────
         // Generate Objection Letter — Factory License
         // ─────────────────────────────────────────────────────────────────────────────
@@ -1537,13 +1794,28 @@ namespace RajFabAPI.Services
         {
             private readonly PdfFont _boldFont;
             private readonly PdfFont _regularFont;
-            private readonly string _date;
+            private readonly DateOnly _date;
+            private readonly string _postName;
+            private readonly string _userName;
+            private readonly string? _signatureUrl;
+            private readonly string _location;
 
-            public FactoryLicensePageBorderAndFooterEventHandler(PdfFont boldFont, PdfFont regularFont, string date)
+            public FactoryLicensePageBorderAndFooterEventHandler(
+                PdfFont boldFont,
+                PdfFont regularFont,
+                DateOnly date,
+                string? signatureUrl = null,
+                string postName = "",
+                string userName = "",
+                string location = "Jaipur")
             {
                 _boldFont = boldFont;
                 _regularFont = regularFont;
                 _date = date;
+                _postName = postName;
+                _userName = userName;
+                _signatureUrl = signatureUrl;
+                _location = location;
             }
 
             protected override void OnAcceptedEvent(AbstractPdfDocumentEvent @event)
@@ -1555,30 +1827,25 @@ namespace RajFabAPI.Services
                 var rect = page.GetPageSize();
 
                 float pageWidth = rect.GetWidth();
-                float footerY = 35f;
+                float footerY = 30f; // Adjusted for multi-line text
                 float lineY = 65f;
-
                 float rightMargin = 30f;
-                float signBlockWidth = 120f;
-                float signBlockHeight = 30f;
-                float gap = 8f;
-
-                float occupierX = pageWidth - rightMargin - signBlockWidth;
-                float managerX = occupierX - gap - signBlockWidth;
-
                 int pageNumber = pdfDoc.GetPageNumber(page);
 
-                // ── Single PdfCanvas for ALL drawing on this page ─────────────────────
+                // Standardized signature block dimensions
+                float signBlockWidth = 150f;
+                float signBlockHeight = 40f;
+
                 var pdfCanvas = new PdfCanvas(page);
 
-                // ───── Border
+                // ───── 1. Page Border
                 pdfCanvas
                     .SetStrokeColor(ColorConstants.BLACK)
                     .SetLineWidth(1.5f)
                     .Rectangle(25, 25, pageWidth - 50, rect.GetHeight() - 50)
                     .Stroke();
 
-                // ───── Separator line
+                // ───── 2. Separator Line
                 pdfCanvas
                     .SetStrokeColor(new DeviceRgb(180, 180, 180))
                     .SetLineWidth(0.5f)
@@ -1586,52 +1853,93 @@ namespace RajFabAPI.Services
                     .LineTo(pageWidth - 30, lineY)
                     .Stroke();
 
-                // ───── LEFT: Date
-                using (var left = new Canvas(pdfCanvas,
-                    new iText.Kernel.Geom.Rectangle(30, footerY, 150, signBlockHeight)))
+                // ───── 3. LEFT: Date
+                using (var left = new Canvas(pdfCanvas, new iText.Kernel.Geom.Rectangle(30, footerY, 150, signBlockHeight)))
                 {
                     left.Add(new Paragraph($"Dated: {_date}")
                         .SetFont(_regularFont)
-                        .SetFontSize(9)
+                        .SetFontSize(8)
                         .SetMargin(0));
                 }
 
-                // ───── CENTER: Page number
-                using (var center = new Canvas(pdfCanvas,
-                    new iText.Kernel.Geom.Rectangle(0, footerY, pageWidth, signBlockHeight)))
+                // ───── 4. CENTER: Page Number
+                using (var center = new Canvas(pdfCanvas, new iText.Kernel.Geom.Rectangle(0, footerY, pageWidth, signBlockHeight)))
                 {
                     center.Add(new Paragraph($"Page {pageNumber}")
                         .SetFont(_regularFont)
-                        .SetFontSize(9)
+                        .SetFontSize(8)
                         .SetTextAlignment(TextAlignment.CENTER)
                         .SetMargin(0));
                 }
 
-                // ───── RIGHT: Manager signature
-                using (var manager = new Canvas(pdfCanvas,
-                    new iText.Kernel.Geom.Rectangle(managerX, footerY, signBlockWidth, signBlockHeight)))
+                // ───── 5. RIGHT: Conditional Signature UI
+                // If _postName is provided, we treat it as an Official Certificate.
+                // Otherwise, it is an Application requiring Manager + Occupier signatures.
+                if (!string.IsNullOrWhiteSpace(_postName))
                 {
-                    manager.Add(new Paragraph("e-sign / Signature of\nManager")
-                        .SetFont(_regularFont)
-                        .SetFontSize(9)
-                        .SetTextAlignment(TextAlignment.CENTER)
-                        .SetMargin(0));
-                }
+                    // --- CERTIFICATE MODE (Authority Signature) ---
+                    float certSignX = pageWidth - rightMargin - signBlockWidth;
+                    using (var certCanvas = new Canvas(pdfCanvas, new iText.Kernel.Geom.Rectangle(certSignX, footerY, signBlockWidth, signBlockHeight)))
+                    {
+                        if (!string.IsNullOrWhiteSpace(_userName))
+                        {
+                            certCanvas.Add(new Paragraph($"({_userName})")
+                                .SetFont(_boldFont).SetFontSize(8f)
+                                .SetTextAlignment(TextAlignment.CENTER).SetMargin(0f));
+                        }
 
-                // ───── FAR RIGHT: Occupier signature
-                using (var occupier = new Canvas(pdfCanvas,
-                    new iText.Kernel.Geom.Rectangle(occupierX, footerY, signBlockWidth, signBlockHeight)))
+                        certCanvas.Add(new Paragraph(_postName)
+                            .SetFont(_regularFont).SetFontSize(7.5f)
+                            .SetTextAlignment(TextAlignment.CENTER).SetMargin(0f));
+
+                        certCanvas.Add(new Paragraph("Signature / E-sign / Digital Sign")
+                            .SetFont(_regularFont).SetFontSize(7f)
+                            .SetTextAlignment(TextAlignment.CENTER).SetMargin(0f).SetPaddingTop(2f));
+                    }
+                }
+                else
                 {
-                    occupier.Add(new Paragraph("e-sign / Signature of\nOccupier")
-                        .SetFont(_regularFont)
-                        .SetFontSize(9)
-                        .SetTextAlignment(TextAlignment.CENTER)
-                        .SetMargin(0));
+                    // --- APPLICATION MODE (Manager + Occupier) ---
+                    float gap = 10f;
+                    float occupierX = pageWidth - rightMargin - signBlockWidth;
+                    float managerX = occupierX - gap - signBlockWidth;
+
+                    // Manager
+                    using (var manager = new Canvas(pdfCanvas, new iText.Kernel.Geom.Rectangle(managerX, footerY, signBlockWidth, signBlockHeight)))
+                    {
+                        manager.Add(new Paragraph("e-sign / Signature of\nManager")
+                            .SetFont(_regularFont).SetFontSize(8)
+                            .SetTextAlignment(TextAlignment.CENTER).SetMargin(0));
+                    }
+
+                    // Occupier
+                    using (var occupier = new Canvas(pdfCanvas, new iText.Kernel.Geom.Rectangle(occupierX, footerY, signBlockWidth, signBlockHeight)))
+                    {
+                        occupier.Add(new Paragraph($"Signature / E-sign of Occupier\n{_location}, Rajasthan")
+                            .SetFont(_regularFont).SetFontSize(8)
+                            .SetTextAlignment(TextAlignment.CENTER).SetMargin(0));
+                    }
                 }
 
-                // ── Release ONCE after all drawing is complete ────────────────────────
                 pdfCanvas.Release();
             }
         }
+
+        private static PdfCell CertHeaderCell(string text, PdfFont boldFont)
+                => new PdfCell()
+                    .Add(new Paragraph(text).SetFont(boldFont).SetFontSize(8))
+                    .SetTextAlignment(TextAlignment.CENTER)
+                    .SetVerticalAlignment(VerticalAlignment.MIDDLE)
+                    .SetPadding(4f);
+        private static PdfCell CertDataCell(string text, PdfFont regularFont)
+                    => new PdfCell()
+                        .Add(new Paragraph(text ?? "").SetFont(regularFont).SetFontSize(9))
+                        .SetPadding(6f)
+                        .SetMinHeight(30f);
+        private static PdfCell CertIndexCell(string text, PdfFont regularFont)
+                => new PdfCell()
+                    .Add(new Paragraph(text).SetFont(regularFont).SetFontSize(8))
+                    .SetTextAlignment(TextAlignment.CENTER)
+                    .SetPadding(6f);
     }
 }

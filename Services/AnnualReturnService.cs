@@ -309,7 +309,7 @@ namespace RajFabAPI.Services
             var folderPath = Path.Combine(_environment.WebRootPath, folderName);
             Directory.CreateDirectory(folderPath);
 
-            var fileName = $"annual_return_{annualReturn.FactoryRegistrationNumber}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+            var fileName = $"annual_return_{DateTime.Now:yyyyMMddHHmmss}.pdf";
             var filePath = Path.Combine(folderPath, fileName);
 
             var httpContext = _httpContextAccessor.HttpContext
