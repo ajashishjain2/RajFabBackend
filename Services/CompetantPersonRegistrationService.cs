@@ -551,5 +551,104 @@ namespace RajFabAPI.Services
 
             return result;
         }
+
+        public async Task<string> GenerateCompetentPersonPdfAsync(string applicationId)
+        {
+            var data = await GetByApplicationIdAsync(applicationId);
+            if (data == null) throw new Exception("Competent Person application not found");
+
+            var uploadPath = Path.Combine(_environment.WebRootPath, "competent-person-forms");
+            Directory.CreateDirectory(uploadPath);
+
+            var fileName = $"competent_person_{applicationId}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+            var filePath = Path.Combine(uploadPath, fileName);
+
+            var sections = new List<PdfSection>
+            {
+                new PdfSection
+                {
+                    Title = "Application Info",
+                    Rows = new List<(string, string?)>
+                    {
+                        ("Application Id", data.ApplicationId),
+                        ("Registration No", data.CompetentRegistrationNo),
+                        ("Registration Type", data.RegistrationType),
+                        ("Type", data.Type),
+                        ("Status", data.Status),
+                        ("Version", data.Version.ToString()),
+                        ("Renewal Years", data.RenewalYears.ToString()),
+                        ("Valid Upto", data.ValidUpto?.ToString("dd/MM/yyyy"))
+                    }
+                }
+            };
+
+            if (data.Establishment != null)
+            {
+                sections.Add(new PdfSection
+                {
+                    Title = "Establishment Details",
+                    Rows = new List<(string, string?)>
+                    {
+                        ("Establishment Name", data.Establishment.EstablishmentName),
+                        ("Email", data.Establishment.Email),
+                        ("Mobile", data.Establishment.Mobile),
+                        ("Telephone", data.Establishment.Telephone),
+                        ("Address Line 1", data.Establishment.AddressLine1),
+                        ("Address Line 2", data.Establishment.AddressLine2),
+                        ("Area", data.Establishment.Area),
+                        ("Pincode", data.Establishment.Pincode)
+                    }
+                });
+            }
+
+            if (data.Occupier != null)
+            {
+                sections.Add(new PdfSection
+                {
+                    Title = "Occupier Details",
+                    Rows = new List<(string, string?)>
+                    {
+                        ("Name", data.Occupier.Name),
+                        ("Designation", data.Occupier.Designation),
+                        ("Relation", data.Occupier.Relation),
+                        ("Address", data.Occupier.AddressLine1),
+                        ("City", data.Occupier.City),
+                        ("Pincode", data.Occupier.Pincode),
+                        ("Email", data.Occupier.Email),
+                        ("Mobile", data.Occupier.Mobile)
+                    }
+                });
+            }
+
+            if (data.Persons != null)
+            {
+                int idx = 1;
+                foreach (var p in data.Persons)
+                {
+                    sections.Add(new PdfSection
+                    {
+                        Title = $"Competent Person {idx++}",
+                        Rows = new List<(string, string?)>
+                        {
+                            ("Name", p.Name),
+                            ("Father Name", p.FatherName),
+                            ("DOB", p.DOB?.ToString("dd/MM/yyyy")),
+                            ("Address", p.Address),
+                            ("Email", p.Email),
+                            ("Mobile", p.Mobile),
+                            ("Experience (Years)", p.Experience?.ToString()),
+                            ("Qualification", p.Qualification),
+                            ("Engineering", p.Engineering)
+                        }
+                    });
+                }
+            }
+
+            BoilerPdfHelper.GeneratePdf(filePath, "Form-CP1", "(See Indian Boilers Act, 1923)",
+                "Application for Registration of Competent Person",
+                data.ApplicationId ?? "", DateTime.Now, sections);
+
+            return filePath;
+        }
     }
 }

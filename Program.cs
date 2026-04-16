@@ -113,7 +113,9 @@ builder.Services.AddAuthorization();
 builder.Services.AddMemoryCache();
 // Add Entity Framework
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
+           .EnableSensitiveDataLogging()
+           .EnableDetailedErrors());
 builder.Services.AddScoped<JwtService>();
 builder.Services.AddScoped<RailwayStationService>();   // <-- required
 builder.Services.AddScoped<PoliceStationService>();
@@ -185,6 +187,7 @@ builder.Services.AddScoped<IBoilerDrawingService, BoilerDrawingService>();
 builder.Services.AddScoped<ICompetantPersonRegistartionService, CompetantPersonRegistartionService>();
 builder.Services.AddScoped<ICompetantPersonEquipmentRegistartionService, CompetantPersonEquipmentRegistartionService>();
 builder.Services.AddScoped<ISMTCRegistrationService, SMTCRegistrationService>();
+builder.Services.AddScoped<IBoilerCertificateFormService, BoilerCertificateFormService>();
 
 builder.Services.AddScoped<IBoilerWorkflowService, BoilerWorkflowService>();
 builder.Services.AddScoped<IBoilerCategoryService, BoilerCategoryService>();

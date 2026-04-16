@@ -25,6 +25,8 @@ namespace RajFabAPI.Models.BoilerModels
         [StringLength(20)]
         public string Status { get; set; } = "Submitted";
 
+        public decimal Amount { get; set; } = 0;
+
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? UpdatedAt { get; set; }
     }

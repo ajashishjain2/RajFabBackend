@@ -212,15 +212,16 @@ namespace RajFabAPI.Services
                 }
                 else if (appRegistration.ApplicationTypeName == ApplicationTypeNames.FactoryCommencementCessation)
                 {
+                    if (!Guid.TryParse(appRegistration.ApplicationId, out var commCessId))
+                        continue;
                     var commCess = _db.CommencementCessationApplication
-                            .FirstOrDefault(x => x.Id == Guid.Parse(appRegistration.ApplicationId));
+                            .FirstOrDefault(x => x.Id == commCessId);
+                    if (commCess == null) continue;
                     var estReg = _db.EstablishmentRegistrations
                             .FirstOrDefault(x => x.RegistrationNumber == commCess.FactoryRegistrationNumber);
-                    var estDetails = _db.EstablishmentDetails
-                            .FirstOrDefault(x => x.Id == estReg.EstablishmentDetailId);
-                    if (commCess != null)
-                    {
-                        applicationUserDashboardDtos.Add(new ApplicationUserDashboardDto
+                    var estDetails = estReg != null ? _db.EstablishmentDetails
+                            .FirstOrDefault(x => x.Id == estReg.EstablishmentDetailId) : null;
+                    applicationUserDashboardDtos.Add(new ApplicationUserDashboardDto
                         {
                             ApplicationRegistrationId = appRegistration.Id,
                             ApplicationType = ApplicationTypeNames.FactoryCommencementCessation,
@@ -231,7 +232,6 @@ namespace RajFabAPI.Services
                             ApplicationTitle = estDetails != null ? estDetails.EstablishmentName : "",
                             IsESignCompletedOccupier = appRegistration.IsESignCompletedOccupier,
                         });
-                    }
                 }
                 else if (appRegistration.ApplicationTypeName == ApplicationTypeNames.ManagerChange)
                 {
@@ -241,14 +241,13 @@ namespace RajFabAPI.Services
 
                     var managerChange = _db.ManagerChanges
                         .FirstOrDefault(x => x.Id == managerChangeId);
+                    if (managerChange == null) continue;
                     var estReg = _db.EstablishmentRegistrations
                         .FirstOrDefault(x => x.RegistrationNumber == managerChange.FactoryRegistrationNumber.ToString());
-                    var estDetails = _db.EstablishmentDetails
-                        .FirstOrDefault(x => x.Id == estReg.EstablishmentDetailId);
+                    var estDetails = estReg != null ? _db.EstablishmentDetails
+                        .FirstOrDefault(x => x.Id == estReg.EstablishmentDetailId) : null;
 
-                    if (managerChange != null)
-                    {
-                        applicationUserDashboardDtos.Add(new ApplicationUserDashboardDto
+                    applicationUserDashboardDtos.Add(new ApplicationUserDashboardDto
                         {
                             ApplicationRegistrationId = appRegistration.Id,
                             ApplicationType = ApplicationTypeNames.ManagerChange,
@@ -256,11 +255,10 @@ namespace RajFabAPI.Services
                             CreatedDate = appRegistration.CreatedDate,
                             ApplicationNumber = managerChange.ApplicationNumber,
                             ApplicationId = appRegistration.ApplicationId,
-                            ApplicationTitle = estDetails.EstablishmentName,
+                            ApplicationTitle = estDetails?.EstablishmentName ?? "",
                             IsESignCompletedOccupier = appRegistration.IsESignCompletedOccupier,
                             IsESignCompletedManager = appRegistration.IsESignCompletedManager,
                         });
-                    }
                 }
                 else if (
                     appRegistration.ApplicationTypeName == ApplicationTypeNames.FactoryLicense ||
@@ -355,9 +353,11 @@ namespace RajFabAPI.Services
                 else if (
                     appRegistration.ApplicationTypeName == ApplicationTypeNames.FactoryNonHazardous)
                 {
+                    if (!Guid.TryParse(appRegistration.ApplicationId, out var nonHazId))
+                        continue;
                     
                     var nonHazardousFactoryData = _db.NonHazardousFactoryRegistrations
-                        .FirstOrDefault(x => x.Id == Guid.Parse(appRegistration.ApplicationId));
+                        .FirstOrDefault(x => x.Id == nonHazId);
 
                     if (nonHazardousFactoryData == null)
                         continue;

@@ -48,7 +48,8 @@ namespace RajFabAPI.Controllers.BoilerControllers
             }
             catch (Exception ex)
             {
-                return BadRequest(new { success = false, message = ex.Message });
+                var msg = ex.InnerException?.Message ?? ex.Message;
+                return BadRequest(new { success = false, message = msg, detail = ex.ToString() });
             }
         }
 

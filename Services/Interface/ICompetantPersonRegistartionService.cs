@@ -12,5 +12,6 @@ namespace RajFabAPI.Services.Interface
         Task<CompetentRegistrationDetailsDto?> GetLatestApprovedByRegistrationNoAsync(string registrationNo);
 
         Task<List<CompetentRegistrationDetailsDto>> GetAllAsync();
+        Task<string> GenerateCompetentPersonPdfAsync(string applicationId);
     }
 }
