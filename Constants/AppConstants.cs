@@ -57,19 +57,6 @@ namespace RajFabAPI.Constants
             public const string BoilerInspection = "Boiler Inspection";
             public const string FactoryNonHazardous = "Factory Non-Hazardous";
             public const string SMTCRegistration = "SMTC Registration";
-            public const string CompetentPersonRegistration = "Competent Person Registration";
-            public const string CompetentPersonAmendment = "Competent Person Amendment";
-            public const string CompetentPersonRenewal = "Competent Person Renewal";
-            public const string CompetentEquipmentRegistration = "Competent Equipment Registration";
-            public const string CompetentEquipmentAmendment = "Competent Equipment Amendment";
-            public const string CompetentEquipmentRenewal = "Competent Equipment Renewal";
-            public const string BOECertificate = "BOE Certificate";
-            public const string FOECertificate = "FOE Certificate";
-            public const string BOAttendantCertificate = "BO Attendant Certificate";
-            public const string FOAttendantCertificate = "FO Attendant Certificate";
-            public const string BoilerComponentFitting = "Boiler Component Fitting";
-            public const string HazardousWorkerRegistration = "Hazardous Worker Registration";
-            public const string BoilerClosure = "Boiler Closure";
         }
 
         public static class BoilerApplicationType

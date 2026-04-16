@@ -187,7 +187,6 @@ builder.Services.AddScoped<IBoilerDrawingService, BoilerDrawingService>();
 builder.Services.AddScoped<ICompetantPersonRegistartionService, CompetantPersonRegistartionService>();
 builder.Services.AddScoped<ICompetantPersonEquipmentRegistartionService, CompetantPersonEquipmentRegistartionService>();
 builder.Services.AddScoped<ISMTCRegistrationService, SMTCRegistrationService>();
-builder.Services.AddScoped<IBoilerCertificateFormService, BoilerCertificateFormService>();
 
 builder.Services.AddScoped<IBoilerWorkflowService, BoilerWorkflowService>();
 builder.Services.AddScoped<IBoilerCategoryService, BoilerCategoryService>();

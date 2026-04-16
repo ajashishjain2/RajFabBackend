@@ -12,6 +12,5 @@ namespace RajFabAPI.Services.Interface
 
         Task<CompetentEquipmentDetailsDto?> GetLatestApprovedByRegistrationNoAsync(string registrationNo);
         Task<CompetentEquipmentDetailsDto?> GetByApplicationIdAsync(string applicationId);
-        Task<string> GenerateCompetentEquipmentPdfAsync(string applicationId);
     }
 }

@@ -3,7 +3,6 @@ using RajFabAPI.Data;
 using RajFabAPI.DTOs;
 using RajFabAPI.Models;
 using RajFabAPI.Models.BoilerModels;
-using RajFabAPI.Models.CompetentPerson;
 using RajFabAPI.Services.Interface;
 using System.Security.Cryptography;
 using System.Text;
@@ -101,121 +100,6 @@ namespace RajFabAPI.Services
                     module.Id.ToString(),
                     userId.ToString()
                 );
-            }
-
-            // ── Boiler Manufacture ──
-            if (module.Name == ApplicationTypeNames.BoilerManufactureRegistration || module.Name == ApplicationTypeNames.BoilerManufactureAmend || module.Name == ApplicationTypeNames.BoilerManufactureRenewal)
-            {
-                var reg = await _db.Set<BoilerManufactureRegistration>()
-                    .AsNoTracking().FirstOrDefaultAsync(r => r.ApplicationId == applicationId)
-                    ?? throw new Exception("Boiler Manufacture registration not found.");
-
-                return await ActionRequestPaymentRPP(reg.Amount, user.FullName, user.Mobile, user.Email, user.Username,
-                    "4157FE34BBAE3A958D8F58CCBFAD7", "UWf6a7cDCP", reg.ApplicationId!, module.Id.ToString(), userId.ToString());
-            }
-
-            // ── Boiler Repairer ──
-            if (module.Name == ApplicationTypeNames.BoilerRepairerRegistration || module.Name == ApplicationTypeNames.BoilerRepairerRenewal)
-            {
-                var reg = await _db.Set<BoilerRepairerRegistration>()
-                    .AsNoTracking().FirstOrDefaultAsync(r => r.ApplicationId == applicationId)
-                    ?? throw new Exception("Boiler Repairer registration not found.");
-
-                return await ActionRequestPaymentRPP(reg.Amount, user.FullName, user.Mobile, user.Email, user.Username,
-                    "4157FE34BBAE3A958D8F58CCBFAD7", "UWf6a7cDCP", reg.ApplicationId!, module.Id.ToString(), userId.ToString());
-            }
-
-            // ── Boiler Drawing ──
-            if (module.Name == ApplicationTypeNames.BoilerDrawingRegistration || module.Name == ApplicationTypeNames.BoierDrawingRenewal)
-            {
-                var reg = await _db.Set<BoilerDrawingApplication>()
-                    .AsNoTracking().FirstOrDefaultAsync(r => r.ApplicationId == applicationId)
-                    ?? throw new Exception("Boiler Drawing application not found.");
-
-                return await ActionRequestPaymentRPP(reg.Amount, user.FullName, user.Mobile, user.Email, user.Username,
-                    "4157FE34BBAE3A958D8F58CCBFAD7", "UWf6a7cDCP", reg.ApplicationId!, module.Id.ToString(), userId.ToString());
-            }
-
-            // ── STPL ──
-            if (module.Name == ApplicationTypeNames.Stplregistration || module.Name == ApplicationTypeNames.StplAmendment || module.Name == ApplicationTypeNames.Stplrenewal)
-            {
-                var reg = await _db.Set<SteamPipeLineApplication>()
-                    .AsNoTracking().FirstOrDefaultAsync(r => r.ApplicationId == applicationId)
-                    ?? throw new Exception("STPL application not found.");
-
-                return await ActionRequestPaymentRPP(reg.Amount, user.FullName, user.Mobile, user.Email, user.Username,
-                    "4157FE34BBAE3A958D8F58CCBFAD7", "UWf6a7cDCP", reg.ApplicationId!, module.Id.ToString(), userId.ToString());
-            }
-
-            // ── Economiser ──
-            if (module.Name == ApplicationTypeNames.EconomiserRegistration || module.Name == ApplicationTypeNames.Economiserrenewal)
-            {
-                var reg = await _db.Set<EconomiserRegistration>()
-                    .AsNoTracking().FirstOrDefaultAsync(r => r.ApplicationId == applicationId)
-                    ?? throw new Exception("Economiser registration not found.");
-
-                return await ActionRequestPaymentRPP(reg.Amount, user.FullName, user.Mobile, user.Email, user.Username,
-                    "4157FE34BBAE3A958D8F58CCBFAD7", "UWf6a7cDCP", reg.ApplicationId!, module.Id.ToString(), userId.ToString());
-            }
-
-            // ── Welder ──
-            if (module.Name == ApplicationTypeNames.WelderRegistration || module.Name == ApplicationTypeNames.WelderRenewal)
-            {
-                var reg = await _db.Set<WelderApplication>()
-                    .AsNoTracking().FirstOrDefaultAsync(r => r.ApplicationId == applicationId)
-                    ?? throw new Exception("Welder application not found.");
-
-                return await ActionRequestPaymentRPP(reg.Amount, user.FullName, user.Mobile, user.Email, user.Username,
-                    "4157FE34BBAE3A958D8F58CCBFAD7", "UWf6a7cDCP", reg.ApplicationId!, module.Id.ToString(), userId.ToString());
-            }
-
-            // ── SMTC ──
-            if (module.Name == ApplicationTypeNames.SMTCRegistration)
-            {
-                var reg = await _db.Set<SMTCRegistration>()
-                    .AsNoTracking().FirstOrDefaultAsync(r => r.ApplicationId == applicationId)
-                    ?? throw new Exception("SMTC registration not found.");
-
-                return await ActionRequestPaymentRPP(reg.Amount, user.FullName, user.Mobile, user.Email, user.Username,
-                    "4157FE34BBAE3A958D8F58CCBFAD7", "UWf6a7cDCP", reg.ApplicationId!, module.Id.ToString(), userId.ToString());
-            }
-
-            // ── Competent Person ──
-            if (module.Name == ApplicationTypeNames.CompetentPersonRegistration || module.Name == ApplicationTypeNames.CompetentPersonAmendment || module.Name == ApplicationTypeNames.CompetentPersonRenewal)
-            {
-                var reg = await _db.Set<CompetentPersonRegistration>()
-                    .AsNoTracking().FirstOrDefaultAsync(r => r.ApplicationId == applicationId)
-                    ?? throw new Exception("Competent Person registration not found.");
-
-                return await ActionRequestPaymentRPP(reg.Amount, user.FullName, user.Mobile, user.Email, user.Username,
-                    "4157FE34BBAE3A958D8F58CCBFAD7", "UWf6a7cDCP", reg.ApplicationId!, module.Id.ToString(), userId.ToString());
-            }
-
-            // ── Competent Person Equipment ──
-            if (module.Name == ApplicationTypeNames.CompetentEquipmentRegistration || module.Name == ApplicationTypeNames.CompetentEquipmentAmendment || module.Name == ApplicationTypeNames.CompetentEquipmentRenewal)
-            {
-                var reg = await _db.Set<CompetentEquipmentRegistration>()
-                    .AsNoTracking().FirstOrDefaultAsync(r => r.ApplicationId == applicationId)
-                    ?? throw new Exception("Competent Equipment registration not found.");
-
-                return await ActionRequestPaymentRPP(reg.Amount, user.FullName, user.Mobile, user.Email, user.Username,
-                    "4157FE34BBAE3A958D8F58CCBFAD7", "UWf6a7cDCP", reg.ApplicationId!, module.Id.ToString(), userId.ToString());
-            }
-
-            // ── BOE / FOE / Attendants / Component-Fitting / Hazardous Worker ──
-            if (module.Name == ApplicationTypeNames.BOECertificate ||
-                module.Name == ApplicationTypeNames.FOECertificate ||
-                module.Name == ApplicationTypeNames.BOAttendantCertificate ||
-                module.Name == ApplicationTypeNames.FOAttendantCertificate ||
-                module.Name == ApplicationTypeNames.BoilerComponentFitting ||
-                module.Name == ApplicationTypeNames.HazardousWorkerRegistration)
-            {
-                var reg = await _db.Set<BoilerCertificateApplication>()
-                    .AsNoTracking().FirstOrDefaultAsync(r => r.ApplicationId == applicationId)
-                    ?? throw new Exception($"{module.Name} application not found.");
-
-                return await ActionRequestPaymentRPP(reg.Amount, user.FullName, user.Mobile, user.Email, user.Username,
-                    "4157FE34BBAE3A958D8F58CCBFAD7", "UWf6a7cDCP", reg.ApplicationId!, module.Id.ToString(), userId.ToString());
             }
 
             throw new Exception("Unsupported module type.");
