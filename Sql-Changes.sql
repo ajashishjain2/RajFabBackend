@@ -2208,3 +2208,21 @@ CREATE TABLE NonHazardousFactoryRegistrations (
     CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
     UpdatedAt DATETIME NOT NULL DEFAULT GETDATE()
 );
+
+ALTER TABLE FactoryLicenseS
+ADD OccupierIdProof NVARCHAR(500) NOT NULL;
+
+ALTER TABLE FactoryLicenseS
+ADD PartnershipDeed NVARCHAR(500) NOT NULL;
+
+ALTER TABLE FactoryLicenseS
+ADD ManagerIdProof NVARCHAR(500) NOT NULL;
+
+ALTER TABLE FactoryLicenseS
+ADD LoadSanctionCopy NVARCHAR(500) NOT NULL;
+
+ALTER TABLE FactoryLicenseS
+ADD Form32 NVARCHAR(500) NULL DEFAULT '';
+
+ALTER TABLE FactoryLicenseS
+ADD ListOfPartners NVARCHAR(500) NULL DEFAULT '';

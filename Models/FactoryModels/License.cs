@@ -77,5 +77,27 @@ namespace RajFabAPI.Models
         // Used to back-propagate changes to source tables on approval
         public string? FactoryData { get; set; }      // { factoryName, managerDetail, employerDetail }
         public string? MapApprovalData { get; set; }  // { premiseOwnerDetails }
+
+        [Required]
+        [StringLength(500)]
+        public string OccupierIdProof { get; set; }
+
+        [Required]
+        [StringLength(500)]
+
+        public string PartnershipDeed { get; set; }
+
+        [Required]
+
+        [StringLength(500)]
+        public string ManagerIdProof { get; set; }
+
+        [Required]
+        [StringLength(500)]
+        public string LoadSanctionCopy { get; set; }
+
+        public string? Form32 { get; set; } = string.Empty;
+
+        public string? ListOfPartners { get; set; } = string.Empty;
     }
 }

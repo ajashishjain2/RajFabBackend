@@ -253,7 +253,13 @@ namespace RajFabAPI.Services
                     DateOfStartProduction = dto.DateOfStartProduction,
                     FactoryData = dto.FactoryData,
                     MapApprovalData = dto.MapApprovalData,
-                    ApplicationNumber = applicationNumber
+                    ApplicationNumber = applicationNumber,
+                    OccupierIdProof = dto.OccupierIdProof,
+                    PartnershipDeed = dto.PartnershipDeed,
+                    ManagerIdProof = dto.ManagerIdProof,
+                    LoadSanctionCopy = dto.LoadSanctionCopy,
+                    ListOfPartners = dto.ListOfPartners,
+                    Form32 = dto.Form32,
                 };
                 _context.FactoryLicenses.Add(license);
 
@@ -463,6 +469,14 @@ namespace RajFabAPI.Services
             license.ManufacturingProcessLast12Months = dto.ManufacturingProcessLast12Months;
             license.ManufacturingProcessNext12Months = dto.ManufacturingProcessNext12Months;
             license.DateOfStartProduction = dto.DateOfStartProduction;
+
+            license.OccupierIdProof = dto.OccupierIdProof;
+            license.PartnershipDeed = dto.PartnershipDeed;
+            license.ManagerIdProof = dto.ManagerIdProof;
+            license.LoadSanctionCopy = dto.LoadSanctionCopy;
+            license.ListOfPartners = dto.ListOfPartners;
+            license.Form32 = dto.Form32;
+
             if (!string.IsNullOrEmpty(dto.FactoryData)) license.FactoryData = dto.FactoryData;
             if (!string.IsNullOrEmpty(dto.MapApprovalData)) license.MapApprovalData = dto.MapApprovalData;
             license.UpdatedAt = DateTime.Now;
