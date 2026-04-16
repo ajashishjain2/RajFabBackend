@@ -27,7 +27,7 @@ namespace RajFabAPI.Migrations
                     b.Property<decimal?>("Amount")
                         .HasColumnType("decimal(18,2)");
 
-                    b.ToTable("FeeResults");
+                    b.ToTable("FeeResults", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.Act", b =>
@@ -49,7 +49,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Acts");
+                    b.ToTable("Acts", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.AnnualReturn", b =>
@@ -80,7 +80,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("AnnualReturns");
+                    b.ToTable("AnnualReturns", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.Appeal", b =>
@@ -205,7 +205,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Appeals");
+                    b.ToTable("Appeals", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.ApplicationApprovalRequest", b =>
@@ -236,12 +236,6 @@ namespace RajFabAPI.Migrations
                     b.Property<string>("Remarks")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("Direction")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)")
-                        .HasDefaultValue("Forward");
-
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -251,7 +245,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ApplicationApprovalRequests");
+                    b.ToTable("ApplicationApprovalRequests", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.ApplicationHistory", b =>
@@ -301,7 +295,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ApplicationHistories");
+                    b.ToTable("ApplicationHistories", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.ApplicationObjectionLetter", b =>
@@ -353,7 +347,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ApplicationObjectionLetters");
+                    b.ToTable("ApplicationObjectionLetters", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.ApplicationRegistration", b =>
@@ -390,7 +384,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ApplicationRegistrations");
+                    b.ToTable("ApplicationRegistrations", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.ApplicationWorkFlow", b =>
@@ -428,7 +422,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("OfficeId");
 
-                    b.ToTable("ApplicationWorkFlows");
+                    b.ToTable("ApplicationWorkFlows", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.ApplicationWorkFlowLevel", b =>
@@ -459,7 +453,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("ApplicationWorkFlowId");
 
-                    b.ToTable("ApplicationWorkFlowLevels");
+                    b.ToTable("ApplicationWorkFlowLevels", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.Area", b =>
@@ -485,7 +479,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("DistrictId");
 
-                    b.ToTable("Areas");
+                    b.ToTable("Areas", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.AudioVisualWork", b =>
@@ -546,7 +540,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("AudioVisualWorks");
+                    b.ToTable("AudioVisualWorks", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BeediCigarWork", b =>
@@ -613,7 +607,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("BeediCigarWorks");
+                    b.ToTable("BeediCigarWorks", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerApplication", b =>
@@ -703,7 +697,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("BoilerId");
 
-                    b.ToTable("BoilerApplications");
+                    b.ToTable("BoilerApplications", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerApplicationState", b =>
@@ -757,7 +751,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("AssignedInspectorId");
 
-                    b.ToTable("BoilerApplicationStates");
+                    b.ToTable("BoilerApplicationStates", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerCertificate", b =>
@@ -805,7 +799,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("BoilerCertificates");
+                    b.ToTable("BoilerCertificates", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerDocumentType", b =>
@@ -846,7 +840,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("DocumentTypeId");
 
-                    b.ToTable("BoilerDocumentTypes");
+                    b.ToTable("BoilerDocumentTypes", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerInspectionHistory", b =>
@@ -900,7 +894,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("BoilerId");
 
-                    b.ToTable("BoilerInspectionHistories");
+                    b.ToTable("BoilerInspectionHistories", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerLocation", b =>
@@ -972,7 +966,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("DivisionId");
 
-                    b.ToTable("BoilerLocations");
+                    b.ToTable("BoilerLocations", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.BoilerClosure", b =>
@@ -1025,7 +1019,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("BoilerRegistrationId");
 
-                    b.ToTable("BoilerClosures");
+                    b.ToTable("BoilerClosures", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.BoilerDetail", b =>
@@ -1174,7 +1168,7 @@ namespace RajFabAPI.Migrations
                     b.HasIndex("BoilerRegistrationId")
                         .IsUnique();
 
-                    b.ToTable("BoilerDetails");
+                    b.ToTable("BoilerDetails", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.BoilerDrawingApplication", b =>
@@ -1251,7 +1245,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("BoilerDrawingApplications");
+                    b.ToTable("BoilerDrawingApplications", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.BoilerDrawingClosure", b =>
@@ -1295,7 +1289,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("BoilerDrawingClosures");
+                    b.ToTable("BoilerDrawingClosures", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.BoilerManufactureClosure", b =>
@@ -1342,7 +1336,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("BoilerManufactureClosures");
+                    b.ToTable("BoilerManufactureClosures", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.BoilerManufactureRegistration", b =>
@@ -1406,7 +1400,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("BoilerManufactureRegistrations");
+                    b.ToTable("BoilerManufactureRegistrations", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.BoilerRegistration", b =>
@@ -1464,7 +1458,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("BoilerRegistrations");
+                    b.ToTable("BoilerRegistrations", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.BoilerRepairModification", b =>
@@ -1517,7 +1511,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("PersonDetailId");
 
-                    b.ToTable("BoilerRepairModifications");
+                    b.ToTable("BoilerRepairModifications", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.BoilerRepairerClosure", b =>
@@ -1564,7 +1558,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("BoilerRepairerClosures");
+                    b.ToTable("BoilerRepairerClosures", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.BoilerRepairerEngineer", b =>
@@ -1607,7 +1601,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("BoilerRepairerRegistrationId");
 
-                    b.ToTable("BoilerRepairerEngineers");
+                    b.ToTable("BoilerRepairerEngineers", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.BoilerRepairerRegistration", b =>
@@ -1692,7 +1686,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("BoilerRepairerRegistrations");
+                    b.ToTable("BoilerRepairerRegistrations", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.BoilerRepairerWelder", b =>
@@ -1731,7 +1725,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("BoilerRepairerRegistrationId");
 
-                    b.ToTable("BoilerRepairerWelders");
+                    b.ToTable("BoilerRepairerWelders", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.DesignFacility", b =>
@@ -1784,7 +1778,7 @@ namespace RajFabAPI.Migrations
                     b.HasIndex("BoilerManufactureRegistrationId")
                         .IsUnique();
 
-                    b.ToTable("DesignFacilities");
+                    b.ToTable("DesignFacilities", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.EconomiserClosure", b =>
@@ -1828,7 +1822,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("EconomiserClosures");
+                    b.ToTable("EconomiserClosures", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.EconomiserRegistration", b =>
@@ -1946,7 +1940,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("EconomiserRegistrations");
+                    b.ToTable("EconomiserRegistrations", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.NDTPersonnel", b =>
@@ -1980,7 +1974,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("BoilerManufactureRegistrationId");
 
-                    b.ToTable("NDTPersonnels");
+                    b.ToTable("NDTPersonnels", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.QualifiedWelder", b =>
@@ -2014,7 +2008,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("BoilerManufactureRegistrationId");
 
-                    b.ToTable("QualifiedWelders");
+                    b.ToTable("QualifiedWelders", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.RDFacility", b =>
@@ -2067,7 +2061,7 @@ namespace RajFabAPI.Migrations
                     b.HasIndex("BoilerManufactureRegistrationId")
                         .IsUnique();
 
-                    b.ToTable("RDFacilities");
+                    b.ToTable("RDFacilities", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.TechnicalManpower", b =>
@@ -2110,7 +2104,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("BoilerManufactureRegistrationId");
 
-                    b.ToTable("TechnicalManpowers");
+                    b.ToTable("TechnicalManpowers", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.TestingFacility", b =>
@@ -2163,7 +2157,7 @@ namespace RajFabAPI.Migrations
                     b.HasIndex("BoilerManufactureRegistrationId")
                         .IsUnique();
 
-                    b.ToTable("TestingFacilities");
+                    b.ToTable("TestingFacilities", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.WelderApplication", b =>
@@ -2204,7 +2198,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("WelderApplications");
+                    b.ToTable("WelderApplications", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.WelderClosure", b =>
@@ -2248,7 +2242,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("WelderClosures");
+                    b.ToTable("WelderClosures", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.WelderDetail", b =>
@@ -2364,7 +2358,7 @@ namespace RajFabAPI.Migrations
                     b.HasIndex("WelderApplicationId")
                         .IsUnique();
 
-                    b.ToTable("WelderDetails");
+                    b.ToTable("WelderDetails", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerModels.WelderEmployer", b =>
@@ -2423,7 +2417,7 @@ namespace RajFabAPI.Migrations
                     b.HasIndex("WelderApplicationId")
                         .IsUnique();
 
-                    b.ToTable("WelderEmployers");
+                    b.ToTable("WelderEmployers", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerSafetyFeatures", b =>
@@ -2464,7 +2458,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("BoilerSafetyFeatures");
+                    b.ToTable("BoilerSafetyFeatures", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerSpecifications", b =>
@@ -2525,7 +2519,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("BoilerSpecifications");
+                    b.ToTable("BoilerSpecifications", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BoilerWorkflowLog", b =>
@@ -2572,7 +2566,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("BoilerWorkflowLogs");
+                    b.ToTable("BoilerWorkflowLogs", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.BuildingAndConstructionWork", b =>
@@ -2604,7 +2598,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("BuildingAndConstructionWorks");
+                    b.ToTable("BuildingAndConstructionWorks", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.Certificate", b =>
@@ -2660,7 +2654,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Certificates");
+                    b.ToTable("Certificates", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.ChiefInspectionScrutinyRemark", b =>
@@ -2688,7 +2682,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ChiefInspectionScrutinyRemarks");
+                    b.ToTable("ChiefInspectionScrutinyRemarks", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.City", b =>
@@ -2708,7 +2702,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("DistrictId");
 
-                    b.ToTable("Cities");
+                    b.ToTable("Cities", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.CommencementCessationApplication", b =>
@@ -2775,7 +2769,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("CommencementCessationApplication");
+                    b.ToTable("CommencementCessationApplication", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.CompetentPerson.CompetantEstablishmentDetail", b =>
@@ -2826,7 +2820,7 @@ namespace RajFabAPI.Migrations
                     b.HasIndex("RegistrationId")
                         .IsUnique();
 
-                    b.ToTable("CompetantEstablishmentDetails");
+                    b.ToTable("CompetantEstablishmentDetails", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.CompetentPerson.CompetantOccupierDetail", b =>
@@ -2883,7 +2877,7 @@ namespace RajFabAPI.Migrations
                     b.HasIndex("RegistrationId")
                         .IsUnique();
 
-                    b.ToTable("CompetantOccupierDetails");
+                    b.ToTable("CompetantOccupierDetails", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.CompetentPerson.CompetantPersonDetail", b =>
@@ -2936,7 +2930,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("RegistrationId");
 
-                    b.ToTable("CompetantPersonDetails");
+                    b.ToTable("CompetantPersonDetails", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.CompetentPerson.CompetentEquipmentRegistration", b =>
@@ -2984,7 +2978,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("CompetentEquipmentRegistrations");
+                    b.ToTable("CompetentEquipmentRegistrations", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.CompetentPerson.CompetentPersonEquipment", b =>
@@ -3024,7 +3018,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("EquipmentRegistrationId");
 
-                    b.ToTable("CompetentPersonEquipments");
+                    b.ToTable("CompetentPersonEquipments", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.CompetentPerson.CompetentPersonRegistration", b =>
@@ -3072,7 +3066,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("CompetentPersonRegistrations");
+                    b.ToTable("CompetentPersonRegistrations", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.District", b =>
@@ -3095,7 +3089,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("Name");
 
-                    b.ToTable("Districts");
+                    b.ToTable("Districts", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.Division", b =>
@@ -3113,7 +3107,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("Name");
 
-                    b.ToTable("Divisions");
+                    b.ToTable("Divisions", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.DocumentType", b =>
@@ -3177,7 +3171,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("Module", "ServiceType");
 
-                    b.ToTable("DocumentTypes");
+                    b.ToTable("DocumentTypes", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.DocumentUpload", b =>
@@ -3224,7 +3218,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("DocumentUploads");
+                    b.ToTable("DocumentUploads", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.DynamicForm", b =>
@@ -3263,7 +3257,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("ModuleId");
 
-                    b.ToTable("Forms");
+                    b.ToTable("Forms", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.ESignTransaction", b =>
@@ -3300,7 +3294,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ESignTransactions");
+                    b.ToTable("ESignTransactions", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.EstablishmentDetail", b =>
@@ -3386,7 +3380,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("EstablishmentDetails");
+                    b.ToTable("EstablishmentDetails", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.EstablishmentRegistration", b =>
@@ -3490,7 +3484,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("EstablishmentRegistrationId");
 
-                    b.ToTable("EstablishmentRegistrations");
+                    b.ToTable("EstablishmentRegistrations", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.EstablishmentRegistrationDocument", b =>
@@ -3538,7 +3532,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("EstablishmentRegistrationId1");
 
-                    b.ToTable("EstablishmentRegistrationDocuments");
+                    b.ToTable("EstablishmentRegistrationDocuments", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.EstablishmentUserDetail", b =>
@@ -3620,7 +3614,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("EstablishmentUserDetails");
+                    b.ToTable("EstablishmentUserDetails", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FactoryCategory", b =>
@@ -3654,7 +3648,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("WorkerRangeId");
 
-                    b.ToTable("FactoryCategories");
+                    b.ToTable("FactoryCategories", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FactoryClosure", b =>
@@ -3745,7 +3739,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("FactoryRegistrationId");
 
-                    b.ToTable("FactoryClosures");
+                    b.ToTable("FactoryClosures", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FactoryClosureDocument", b =>
@@ -3783,7 +3777,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("FactoryClosureId");
 
-                    b.ToTable("FactoryClosureDocuments");
+                    b.ToTable("FactoryClosureDocuments", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FactoryDetail", b =>
@@ -3866,7 +3860,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("FactoryDetails");
+                    b.ToTable("FactoryDetails", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FactoryLicense", b =>
@@ -3967,7 +3961,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("FactoryLicenses");
+                    b.ToTable("FactoryLicenses", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FactoryMapApproval", b =>
@@ -3995,10 +3989,6 @@ namespace RajFabAPI.Migrations
                     b.Property<string>("FactoryDetails")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("FactoryRegistrationNumber")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
 
                     b.Property<bool>("IsESignCompleted")
                         .HasColumnType("bit");
@@ -4081,7 +4071,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("FactoryMapApprovals");
+                    b.ToTable("FactoryMapApprovals", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FactoryMapApprovalChemical", b =>
@@ -4122,7 +4112,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("FactoryMapApprovalId");
 
-                    b.ToTable("FactoryMapApprovalChemicals");
+                    b.ToTable("FactoryMapApprovalChemicals", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FactoryMapDangerousOperation", b =>
@@ -4155,7 +4145,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("FactoryMapApprovalId");
 
-                    b.ToTable("FactoryMapDangerousOperations");
+                    b.ToTable("FactoryMapDangerousOperations", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FactoryMapDocument", b =>
@@ -4197,7 +4187,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("FactoryMapApprovalId");
 
-                    b.ToTable("FactoryMapDocuments");
+                    b.ToTable("FactoryMapDocuments", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FactoryMapFinishGood", b =>
@@ -4240,7 +4230,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("FactoryMapApprovalId");
 
-                    b.ToTable("FactoryMapFinishGoods");
+                    b.ToTable("FactoryMapFinishGoods", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FactoryMapIntermediateProduct", b =>
@@ -4273,7 +4263,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("FactoryMapApprovalId");
 
-                    b.ToTable("FactoryMapIntermediateProducts");
+                    b.ToTable("FactoryMapIntermediateProducts", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FactoryMapRawMaterial", b =>
@@ -4305,7 +4295,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("FactoryMapApprovalId");
 
-                    b.ToTable("FactoryMapRawMaterials");
+                    b.ToTable("FactoryMapRawMaterials", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FactoryModels.ContractorDetail", b =>
@@ -4345,7 +4335,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("ContractorPersonalDetailId");
 
-                    b.ToTable("ContractorDetails");
+                    b.ToTable("ContractorDetails", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FactoryModels.EstablishmentEntityMapping", b =>
@@ -4376,7 +4366,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("EstablishmentRegistrationId");
 
-                    b.ToTable("EstablishmentEntityMapping");
+                    b.ToTable("EstablishmentEntityMapping", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FactoryModels.FactoryContractorMapping", b =>
@@ -4392,7 +4382,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("ContractorDetailId");
 
-                    b.ToTable("FactoryContractorMapping");
+                    b.ToTable("FactoryContractorMapping", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FactoryModels.NonHazardousFactoryRegistration", b =>
@@ -4507,7 +4497,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("NonHazardousFactoryRegistrations");
+                    b.ToTable("NonHazardousFactoryRegistrations", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FactoryRegistration", b =>
@@ -4800,7 +4790,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("FactoryRegistrations");
+                    b.ToTable("FactoryRegistrations", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FactoryRegistrationDocument", b =>
@@ -4838,7 +4828,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("FactoryRegistrationId");
 
-                    b.ToTable("FactoryRegistrationDocuments");
+                    b.ToTable("FactoryRegistrationDocuments", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FactoryRegistrationFee", b =>
@@ -4879,7 +4869,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("FactoryRegistrationId");
 
-                    b.ToTable("FactoryRegistrationFees");
+                    b.ToTable("FactoryRegistrationFees", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FactoryType", b =>
@@ -4903,7 +4893,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("FactoryTypes");
+                    b.ToTable("FactoryTypes", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FactoryTypeDocument", b =>
@@ -4936,7 +4926,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("FactoryTypeOldId");
 
-                    b.ToTable("FactoryTypeDocuments");
+                    b.ToTable("FactoryTypeDocuments", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FactoryTypeOld", b =>
@@ -4967,7 +4957,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("Name");
 
-                    b.ToTable("FactoryTypes_Old");
+                    b.ToTable("FactoryTypes_Old", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FormModule", b =>
@@ -5015,7 +5005,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("RuleId");
 
-                    b.ToTable("Modules");
+                    b.ToTable("Modules", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FormSection", b =>
@@ -5050,7 +5040,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("FormId");
 
-                    b.ToTable("FormSections");
+                    b.ToTable("FormSections", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.FormSubmission", b =>
@@ -5096,7 +5086,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Submissions");
+                    b.ToTable("Submissions", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.InspectionFormSubmission", b =>
@@ -5143,7 +5133,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("InspectorId");
 
-                    b.ToTable("InspectionFormSubmissions");
+                    b.ToTable("InspectionFormSubmissions", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.InspectionSchedule", b =>
@@ -5191,7 +5181,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("InspectorId");
 
-                    b.ToTable("InspectionSchedules");
+                    b.ToTable("InspectionSchedules", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.InspectionScrutinyLevel", b =>
@@ -5228,7 +5218,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("WorkflowId");
 
-                    b.ToTable("InspectionScrutinyLevels");
+                    b.ToTable("InspectionScrutinyLevels", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.InspectionScrutinyWorkflow", b =>
@@ -5259,7 +5249,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("OfficeId");
 
-                    b.ToTable("InspectionScrutinyWorkflows");
+                    b.ToTable("InspectionScrutinyWorkflows", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.InspectorApplicationAssignment", b =>
@@ -5309,7 +5299,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("AssignedToUserId");
 
-                    b.ToTable("InspectorApplicationAssignments");
+                    b.ToTable("InspectorApplicationAssignments", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.InspectorApplicationInspection", b =>
@@ -5435,7 +5425,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("InspectorApplicationAssignmentId");
 
-                    b.ToTable("InspectorApplicationInspections");
+                    b.ToTable("InspectorApplicationInspections", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.LicenseRenewal", b =>
@@ -5660,7 +5650,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("LicenseRenewals");
+                    b.ToTable("LicenseRenewals", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.LicenseRenewalDocument", b =>
@@ -5698,7 +5688,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("RenewalId");
 
-                    b.ToTable("LicenseRenewalDocuments");
+                    b.ToTable("LicenseRenewalDocuments", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.ManagerChange", b =>
@@ -5748,7 +5738,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ManagerChanges");
+                    b.ToTable("ManagerChanges", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.ManufacturingProcessType", b =>
@@ -5783,7 +5773,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("FactoryTypeId");
 
-                    b.ToTable("ManufacturingProcessTypes");
+                    b.ToTable("ManufacturingProcessTypes", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.MapApprovalFactoryDetail", b =>
@@ -5839,7 +5829,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("FactoryMapApprovalId");
 
-                    b.ToTable("MapApprovalFactoryDetails");
+                    b.ToTable("MapApprovalFactoryDetails", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.MapApprovalOccupierDetail", b =>
@@ -5929,7 +5919,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("FactoryMapApprovalId");
 
-                    b.ToTable("MapApprovalOccupierDetails");
+                    b.ToTable("MapApprovalOccupierDetails", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.Master", b =>
@@ -5958,7 +5948,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Masters");
+                    b.ToTable("Masters", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.ModulePermission", b =>
@@ -5992,7 +5982,7 @@ namespace RajFabAPI.Migrations
                     b.HasIndex("ModuleId", "PermissionCode")
                         .IsUnique();
 
-                    b.ToTable("ModulePermissions");
+                    b.ToTable("ModulePermissions", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.MotorTransportService", b =>
@@ -6056,7 +6046,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("MotorTransportServices");
+                    b.ToTable("MotorTransportServices", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.NewsPaperEstablishment", b =>
@@ -6117,7 +6107,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("NewsPaperEstablishments");
+                    b.ToTable("NewsPaperEstablishments", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.Occupier", b =>
@@ -6204,7 +6194,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("MobileNo");
 
-                    b.ToTable("Occupiers");
+                    b.ToTable("Occupiers", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.Office", b =>
@@ -6257,7 +6247,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("Name", "CityId");
 
-                    b.ToTable("Offices");
+                    b.ToTable("Offices", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.OfficeApplicationArea", b =>
@@ -6278,7 +6268,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("OfficeId");
 
-                    b.ToTable("OfficeApplicationAreas");
+                    b.ToTable("OfficeApplicationAreas", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.OfficeInspectionArea", b =>
@@ -6299,7 +6289,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("OfficeId");
 
-                    b.ToTable("OfficeInspectionAreas");
+                    b.ToTable("OfficeInspectionAreas", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.OfficeLevel", b =>
@@ -6326,7 +6316,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("OfficeLevels");
+                    b.ToTable("OfficeLevels", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.OfficePostLevel", b =>
@@ -6349,7 +6339,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("OfficePostLevels");
+                    b.ToTable("OfficePostLevels", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.PersonDetail", b =>
@@ -6431,7 +6421,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("BoilerRegistrationId");
 
-                    b.ToTable("PersonDetails");
+                    b.ToTable("PersonDetails", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.Plantation", b =>
@@ -6492,7 +6482,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Plantations");
+                    b.ToTable("Plantations", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.PoliceStation", b =>
@@ -6520,7 +6510,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("DistrictId");
 
-                    b.ToTable("PoliceStations");
+                    b.ToTable("PoliceStations", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.Post", b =>
@@ -6534,16 +6524,12 @@ namespace RajFabAPI.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<int>("SeniorityOrder")
-                        .HasColumnType("int")
-                        .HasDefaultValue(0);
-
                     b.HasKey("Id");
 
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("Posts");
+                    b.ToTable("Posts", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.Privilege", b =>
@@ -6565,7 +6551,7 @@ namespace RajFabAPI.Migrations
                     b.HasIndex("ModuleId", "Action")
                         .IsUnique();
 
-                    b.ToTable("Privileges");
+                    b.ToTable("Privileges", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.ProcessDocument", b =>
@@ -6600,7 +6586,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("ManufacturingProcessTypeId");
 
-                    b.ToTable("ProcessDocuments");
+                    b.ToTable("ProcessDocuments", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.RailwayStation", b =>
@@ -6628,7 +6614,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("DistrictId");
 
-                    b.ToTable("RailwayStations");
+                    b.ToTable("RailwayStations", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.RegisteredBoiler", b =>
@@ -6707,7 +6693,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("SpecificationsId");
 
-                    b.ToTable("RegisteredBoilers");
+                    b.ToTable("RegisteredBoilers", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.RegisteredBoilerNew", b =>
@@ -6829,7 +6815,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("RegisteredBoilerNews");
+                    b.ToTable("RegisteredBoilerNews", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.Role", b =>
@@ -6853,7 +6839,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("PostId");
 
-                    b.ToTable("Roles");
+                    b.ToTable("Roles", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.RoleInspectionPrivilege", b =>
@@ -6883,7 +6869,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("RoleId");
 
-                    b.ToTable("RoleInspectionPrivileges");
+                    b.ToTable("RoleInspectionPrivileges", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.RolePrivilege", b =>
@@ -6898,7 +6884,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("PrivilegeId");
 
-                    b.ToTable("RolePrivileges");
+                    b.ToTable("RolePrivileges", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.Rule", b =>
@@ -6930,7 +6916,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("ActId");
 
-                    b.ToTable("Rules");
+                    b.ToTable("Rules", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.SMTCRegistration", b =>
@@ -6990,7 +6976,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("SMTCRegistrations");
+                    b.ToTable("SMTCRegistrations", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.SMTCTrainerDetail", b =>
@@ -7022,7 +7008,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("SMTCRegistrationId");
 
-                    b.ToTable("SMTCTrainerDetails");
+                    b.ToTable("SMTCTrainerDetails", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.SMTCTrainerEducationDetail", b =>
@@ -7057,7 +7043,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("TrainerId");
 
-                    b.ToTable("SMTCTrainerEducationDetails");
+                    b.ToTable("SMTCTrainerEducationDetails", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.ScheduleA_FactoryFees", b =>
@@ -7109,7 +7095,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ScheduleA_FactoryFees");
+                    b.ToTable("ScheduleA_FactoryFees", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.ScheduleB_ElectricityFees", b =>
@@ -7134,7 +7120,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ScheduleB_ElectricityFees");
+                    b.ToTable("ScheduleB_ElectricityFees", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.SteamPipeLineApplication", b =>
@@ -7248,7 +7234,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("SteamPipeLineApplications");
+                    b.ToTable("SteamPipeLineApplications", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.SteamPipeLineClosure", b =>
@@ -7293,7 +7279,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("SteamPipeLineClosures");
+                    b.ToTable("SteamPipeLineClosures", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.Tehsil", b =>
@@ -7317,7 +7303,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("DistrictId");
 
-                    b.ToTable("Tehsils");
+                    b.ToTable("Tehsils", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.Transaction", b =>
@@ -7392,7 +7378,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Transactions");
+                    b.ToTable("Transactions", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.User", b =>
@@ -7449,7 +7435,7 @@ namespace RajFabAPI.Migrations
                     b.HasIndex("Username")
                         .IsUnique();
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
 
                     b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
@@ -7485,7 +7471,7 @@ namespace RajFabAPI.Migrations
                         .IsUnique()
                         .HasFilter("[ModuleId] IS NOT NULL");
 
-                    b.ToTable("UserAreaAssignments");
+                    b.ToTable("UserAreaAssignments", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.UserHierarchy", b =>
@@ -7518,7 +7504,7 @@ namespace RajFabAPI.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("UserHierarchies");
+                    b.ToTable("UserHierarchies", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.UserLocationAssignment", b =>
@@ -7565,7 +7551,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("UserLocationAssignments");
+                    b.ToTable("UserLocationAssignments", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.UserModulePermission", b =>
@@ -7597,7 +7583,7 @@ namespace RajFabAPI.Migrations
                     b.HasIndex("UserId", "ModuleId")
                         .IsUnique();
 
-                    b.ToTable("UserModulePermissions");
+                    b.ToTable("UserModulePermissions", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.UserRole", b =>
@@ -7639,7 +7625,7 @@ namespace RajFabAPI.Migrations
                     b.HasIndex("UserId", "RoleId")
                         .IsUnique();
 
-                    b.ToTable("UserRoles");
+                    b.ToTable("UserRoles", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.WorkerRange", b =>
@@ -7665,7 +7651,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("WorkerRanges");
+                    b.ToTable("WorkerRanges", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.WorkflowConfig", b =>
@@ -7718,7 +7704,7 @@ namespace RajFabAPI.Migrations
                     b.HasIndex("FormId")
                         .IsUnique();
 
-                    b.ToTable("WorkflowConfigs");
+                    b.ToTable("WorkflowConfigs", (string)null);
                 });
 
             modelBuilder.Entity("RoleLocationAssignment", b =>
@@ -7760,7 +7746,7 @@ namespace RajFabAPI.Migrations
 
                     b.HasIndex("RoleId");
 
-                    b.ToTable("RoleLocationAssignments");
+                    b.ToTable("RoleLocationAssignments", (string)null);
                 });
 
             modelBuilder.Entity("RajFabAPI.Models.ApplicationWorkFlow", b =>
