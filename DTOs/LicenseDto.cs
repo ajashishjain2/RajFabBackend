@@ -43,6 +43,28 @@ namespace RajFabAPI.DTOs
         // JSON snapshots — serialized on frontend, stored as-is, parsed on approval
         public string? FactoryData { get; set; }
         public string? MapApprovalData { get; set; }
+
+        [Required]
+        [StringLength(500)]
+        public string OccupierIdProof { get; set; }
+
+        [Required]
+        [StringLength(500)]
+
+        public string PartnershipDeed { get; set; }
+
+        [Required]
+
+        [StringLength(500)]
+        public string ManagerIdProof { get; set; }
+
+        [Required]
+        [StringLength(500)]
+        public string LoadSanctionCopy { get; set; }
+
+        public string? Form32 { get; set; } = string.Empty;
+
+        public string? ListOfPartners { get; set; } = string.Empty;
     }
     public class FactoryLicenseData
     {
