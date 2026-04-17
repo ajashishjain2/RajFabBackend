@@ -17,6 +17,12 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// 1. Security: Hide Kestrel server header
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.AddServerHeader = false;
+});
+
 var logFolder = Path.Combine(Directory.GetCurrentDirectory(), "Logs");
 
 if (!Directory.Exists(logFolder))
@@ -207,8 +213,7 @@ builder.Services.AddCors(options =>
                "http://10.68.211.24:8080",
                "http://10.70.234.214",
                "http://10.70.234.214:8080",
-               "http://localhost:8080",
-               "*"
+               "http://localhost:8080"
            )
            .AllowAnyHeader()
            .AllowAnyMethod()
@@ -223,43 +228,58 @@ builder.Services.AddHttpClient();
 
 var app = builder.Build();
 
-// app.Use(async (context, next) =>
-// {
-//     context.Response.Headers.Remove("Server");
-//     context.Response.Headers.Remove("X-Powered-By");
-//     await next();
-// });
+// ── Security Headers Middleware ──────────────────────────────────────────────
+// Fix 1: Remove server version disclosure
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.Remove("Server");
+    context.Response.Headers.Remove("X-Powered-By");
+    await next();
+});
 
-// app.Use(async (context, next) =>
-// {
-//     context.Response.Headers.Add("X-Frame-Options", "DENY");
-//     context.Response.Headers.Add("X-Content-Type-Options", "nosniff");
-//     context.Response.Headers.Add("X-XSS-Protection", "1; mode=block");
-//     context.Response.Headers["Referrer-Policy"] = "no-referrer";
-//     context.Response.Headers["Permissions-Policy"] = "geolocation=(), microphone=()";
-//     await next();
-// });
+// Fix 2: Clickjacking + general security headers
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-Frame-Options"] = "DENY";
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-XSS-Protection"] = "1; mode=block";
+    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    context.Response.Headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()";
+    await next();
+});
 
-// app.Use(async (context, next) =>
-// {
-//     context.Response.Headers.Add("Content-Security-Policy",
-//         "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data:;");
-//     await next();
-// });
+// Fix 5: Content Security Policy
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["Content-Security-Policy"] =
+        "default-src 'self'; " +
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://rpptest.rajasthan.gov.in https://esignuat.rajasthan.gov.in; " +
+        "style-src 'self' 'unsafe-inline'; " +
+        "img-src 'self' data: blob:; " +
+        "font-src 'self' data:; " +
+        "connect-src 'self' https://rpptest.rajasthan.gov.in https://rajesignapitest.rajasthan.gov.in https://ssotest.rajasthan.gov.in; " +
+        "frame-src https://rpptest.rajasthan.gov.in https://esignuat.rajasthan.gov.in; " +
+        "frame-ancestors 'none'; " +
+        "object-src 'none'; " +
+        "base-uri 'self';";
+    await next();
+});
 
-// app.Use(async (context, next) =>
-// {
-//     var allowedMethods = new[] { "GET", "POST" };
+// Fix 3: Block unnecessary HTTP methods (allow GET, POST, PUT, PATCH, DELETE for API)
+app.Use(async (context, next) =>
+{
+    var blockedMethods = new[] { "TRACE", "TRACK" };
+    if (blockedMethods.Contains(context.Request.Method, StringComparer.OrdinalIgnoreCase))
+    {
+        context.Response.StatusCode = 405;
+        await context.Response.WriteAsync("Method Not Allowed");
+        return;
+    }
 
-//     if (!allowedMethods.Contains(context.Request.Method))
-//     {
-//         context.Response.StatusCode = 405;
-//         await context.Response.WriteAsync("Method Not Allowed");
-//         return;
-//     }
-
-//     await next();
-// });
+    // For OPTIONS preflight requests, let CORS middleware handle them
+    await next();
+});
+// ── End Security Headers ────────────────────────────────────────────────────
 
 // Auto-migrate database on startup
 using (var scope = app.Services.CreateScope())
