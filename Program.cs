@@ -50,18 +50,17 @@ builder.Host.UseSerilog();
 
 
 // Add services to the container.
-builder.Services.AddControllers()
-    .AddJsonOptions(options =>
-    {
-        options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
-        options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
-        options.JsonSerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull;
-    });
+builder.Services.AddControllers(options =>
+{
+    options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+})
+.AddJsonOptions(options =>
+{
+    options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+    options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+    options.JsonSerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull;
+});
 builder.Services.AddEndpointsApiExplorer();
-// builder.Services.AddControllers(options =>
-// {
-//     options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
-// });
 builder.Services.AddSwaggerGen(options =>
 {
     options.OperationFilter<FileUploadOperationFilter>();
@@ -137,7 +136,6 @@ builder.Services.AddScoped<IRoleService, RoleService>();
 builder.Services.AddScoped<IEnhancedPrivilegeService, EnhancedPrivilegeService>();
 builder.Services.AddScoped<IModuleService, ModuleService>();
 // Add custom services
-builder.Services.AddScoped<IModuleService, ModuleService>();
 builder.Services.AddScoped<IFormService, FormService>();
 builder.Services.AddScoped<ISubmissionService, SubmissionService>();
 builder.Services.AddScoped<IDynamicTableService, DynamicTableService>();
@@ -207,10 +205,6 @@ builder.Services.AddCors(options =>
     options.AddPolicy("AllowReactApp", policy =>
     {
         policy.WithOrigins(
-               "http://10.68.108.29",
-                "http://10.68.108.29:8080",
-               "http://10.68.211.24",
-               "http://10.68.211.24:8080",
                "http://10.70.234.214",
                "http://10.70.234.214:8080",
                "http://localhost:8080"
@@ -253,12 +247,12 @@ app.Use(async (context, next) =>
 {
     context.Response.Headers["Content-Security-Policy"] =
         "default-src 'self'; " +
-        "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://rpptest.rajasthan.gov.in https://esignuat.rajasthan.gov.in; " +
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://rpptest.rajasthan.gov.in https://esignuat.rajasthan.gov.in https://sso.rajasthan.gov.in http://10.70.234.214 http://localhost:8080; " +
         "style-src 'self' 'unsafe-inline'; " +
         "img-src 'self' data: blob:; " +
         "font-src 'self' data:; " +
-        "connect-src 'self' https://rpptest.rajasthan.gov.in https://rajesignapitest.rajasthan.gov.in https://ssotest.rajasthan.gov.in; " +
-        "frame-src https://rpptest.rajasthan.gov.in https://esignuat.rajasthan.gov.in; " +
+        "connect-src 'self' https://rpptest.rajasthan.gov.in https://rajesignapitest.rajasthan.gov.in https://ssotest.rajasthan.gov.in https://sso.rajasthan.gov.in http://10.70.234.214 http://localhost:8080; " +
+        "frame-src https://rpptest.rajasthan.gov.in https://esignuat.rajasthan.gov.in https://sso.rajasthan.gov.in http://10.70.234.214 http://localhost:8080; " +
         "frame-ancestors 'none'; " +
         "object-src 'none'; " +
         "base-uri 'self';";
@@ -958,6 +952,7 @@ foreach (var folder in folders)
 app.UseStaticFiles();
 app.UseSerilogRequestLogging();
 //app.UseHttpsRedirection();
+app.UseRouting();
 app.UseCors("AllowReactApp");
 app.UseExceptionHandler("/error");
 app.UseHsts();
