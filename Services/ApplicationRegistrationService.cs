@@ -212,8 +212,10 @@ namespace RajFabAPI.Services
                 }
                 else if (appRegistration.ApplicationTypeName == ApplicationTypeNames.FactoryCommencementCessation)
                 {
+                    if (!Guid.TryParse(appRegistration.ApplicationId, out var commCessId))
+                        continue;
                     var commCess = _db.CommencementCessationApplication
-                            .FirstOrDefault(x => x.Id == Guid.Parse(appRegistration.ApplicationId));
+                            .FirstOrDefault(x => x.Id == commCessId);
                     var estReg = _db.EstablishmentRegistrations
                             .FirstOrDefault(x => x.RegistrationNumber == commCess.FactoryRegistrationNumber);
                     var estDetails = _db.EstablishmentDetails
@@ -355,9 +357,11 @@ namespace RajFabAPI.Services
                 else if (
                     appRegistration.ApplicationTypeName == ApplicationTypeNames.FactoryNonHazardous)
                 {
+                    if (!Guid.TryParse(appRegistration.ApplicationId, out var nonHazId))
+                        continue;
                     
                     var nonHazardousFactoryData = _db.NonHazardousFactoryRegistrations
-                        .FirstOrDefault(x => x.Id == Guid.Parse(appRegistration.ApplicationId));
+                        .FirstOrDefault(x => x.Id == nonHazId);
 
                     if (nonHazardousFactoryData == null)
                         continue;

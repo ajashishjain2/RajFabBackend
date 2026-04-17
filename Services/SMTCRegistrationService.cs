@@ -12,11 +12,17 @@ namespace RajFabAPI.Services
     {
         private readonly ApplicationDbContext _dbcontext;
         private readonly IWebHostEnvironment _environment;
+        private readonly IPaymentService _paymentService;
+        private readonly IConfiguration _config;
+        private readonly IHttpContextAccessor _httpContextAccessor;
 
-        public SMTCRegistrationService(ApplicationDbContext context, IWebHostEnvironment environment)
+        public SMTCRegistrationService(ApplicationDbContext context, IWebHostEnvironment environment, IPaymentService paymentService, IConfiguration config, IHttpContextAccessor httpContextAccessor)
         {
             _dbcontext = context;
             _environment = environment;
+            _paymentService = paymentService;
+            _config = config;
+            _httpContextAccessor = httpContextAccessor;
         }
 
 
@@ -131,17 +137,17 @@ namespace RajFabAPI.Services
 
                     SMTCRegistrationNo = finalRegistrationNo,
 
-                    FactoryRegistrationNo = dto.FactoryRegistrationNo,
+                    FactoryRegistrationNo = dto.GetFactoryRegistrationNo(),
 
-                    TrainingCenterAvailable = dto.TrainingCenterAvailable,
+                    TrainingCenterAvailable = dto.GetTrainingCenterAvailable(),
 
-                    SeatingCapacity = dto.SeatingCapacity,
+                    SeatingCapacity = dto.GetSeatingCapacity(),
 
-                    TrainingCenterPhotoPath = dto.TrainingCenterPhotoPath,
+                    TrainingCenterPhotoPath = dto.GetTrainingCenterPhotoPath(),
 
-                    AudioVideoFacility = dto.AudioVideoFacility,
+                    AudioVideoFacility = dto.GetAudioVideoFacility(),
 
-                    Comments = dto.Comments,
+                    Comments = dto.GetComments(),
 
                     Type = type,
 
@@ -150,6 +156,8 @@ namespace RajFabAPI.Services
                     Version = version,
 
                     ValidUpto = DateTime.Now.AddYears(1),
+
+                    Amount = type == "new" ? 5000m : 100m,
 
                     CreatedAt = DateTime.Now,
                     UpdatedAt = DateTime.Now
@@ -215,6 +223,60 @@ namespace RajFabAPI.Services
                 }
 
                 await _dbcontext.SaveChangesAsync();
+
+                if (type == "new")
+                {
+                    var module = await _dbcontext.Set<FormModule>()
+                        .FirstOrDefaultAsync(m => m.Name == ApplicationTypeNames.SMTCRegistration)
+                        ?? throw new Exception("SMTC Registration module not found.");
+
+                    var appReg = new ApplicationRegistration
+                    {
+                        Id = Guid.NewGuid().ToString(),
+                        ModuleId = module.Id,
+                        UserId = userId,
+                        ApplicationId = registration.ApplicationId,
+                        ApplicationRegistrationNumber = registration.ApplicationId,
+                        CreatedDate = DateTime.Now,
+                        UpdatedDate = DateTime.Now
+                    };
+                    _dbcontext.ApplicationRegistrations.Add(appReg);
+
+                    var appHistory = new ApplicationHistory
+                    {
+                        ApplicationId = registration.ApplicationId,
+                        ApplicationType = module.Name,
+                        Action = "Application Submitted",
+                        PreviousStatus = null,
+                        NewStatus = "Pending",
+                        Comments = "Application Submitted and sent for payment",
+                        ActionBy = userId.ToString(),
+                        ActionByName = "Applicant",
+                        ActionDate = DateTime.Now
+                    };
+                    _dbcontext.ApplicationHistories.Add(appHistory);
+
+                    await _dbcontext.SaveChangesAsync();
+                    await tx.CommitAsync();
+
+                    var user = await _dbcontext.Users
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(u => u.Id == userId)
+                        ?? throw new Exception("User not found.");
+
+                    return await _paymentService.ActionRequestPaymentRPP(
+                        registration.Amount,
+                        user.FullName,
+                        user.Mobile,
+                        user.Email,
+                        user.Username,
+                        "4157FE34BBAE3A958D8F58CCBFAD7",
+                        "UWf6a7cDCP",
+                        registration.ApplicationId!,
+                        module.Id.ToString(),
+                        userId.ToString()
+                    );
+                }
 
                 await tx.CommitAsync();
 
@@ -418,6 +480,21 @@ namespace RajFabAPI.Services
             }
 
             return result;
+        }
+
+        public async Task<string> GenerateSmtcPdfAsync(string applicationId)
+        {
+            throw new NotImplementedException("GenerateSmtcPdfAsync is not yet implemented.");
+        }
+
+        public async Task<string> GenerateObjectionLetter(BoilerObjectionLetterDto dto, string registrationId)
+        {
+            throw new NotImplementedException("GenerateObjectionLetter is not yet implemented.");
+        }
+
+        public async Task<string> GenerateCertificatePdfAsync(string applicationId, string inspectorDesignation, string inspectorName)
+        {
+            throw new NotImplementedException("GenerateCertificatePdfAsync is not yet implemented.");
         }
 
     }

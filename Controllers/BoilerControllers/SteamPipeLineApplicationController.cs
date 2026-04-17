@@ -14,13 +14,13 @@ namespace RajFabAPI.Controllers.SteamPipeLineApplicationControllers
     {
         private readonly ISteamPipeLineApplicationService _service;
 
-        public SteamPipeLineApplicationController(ISteamPipeLineApplicationService service)
+        public SteamPipeLineApplicationController( ISteamPipeLineApplicationService service)
         {
             _service = service;
         }
 
         [HttpPost("create")]
-        public async Task<IActionResult> Create([FromBody] CreateSteamPipeLineDto dto)
+        public async Task<IActionResult> Create( [FromBody] CreateSteamPipeLineDto dto)
         {
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
@@ -34,19 +34,26 @@ namespace RajFabAPI.Controllers.SteamPipeLineApplicationControllers
             if (userIdGuid == Guid.Empty)
                 return Unauthorized("Invalid user.");
 
-            var paymentHtml = await _service.SaveSteamPipeLineAsync(dto, userIdGuid, "new", null);
+            var result = await _service.SaveSteamPipeLineAsync(  dto,  userIdGuid,  "new",  null);
+
+            // If result contains HTML (payment gateway redirect), return it
+            if (result != null && result.Contains("<html", StringComparison.OrdinalIgnoreCase))
+            {
+                return Ok(new { success = true, html = result });
+            }
 
             return Ok(new
             {
+                success = true,
                 Message = "Steam Pipe Line application created successfully.",
-                ApplicationId = paymentHtml
+                ApplicationId = result
             });
         }
 
+      
 
-
-        [HttpPost("amend/{*steamPipeLineRegistrationNo}")]
-        public async Task<IActionResult> Amend(string steamPipeLineRegistrationNo, [FromBody] CreateSteamPipeLineDto dto)
+        [HttpPost("amend/{steamPipeLineRegistrationNo}")]
+        public async Task<IActionResult> Amend(  string steamPipeLineRegistrationNo,  [FromBody] CreateSteamPipeLineDto dto)
         {
             if (string.IsNullOrWhiteSpace(steamPipeLineRegistrationNo))
                 return BadRequest("SteamPipeLineRegistrationNo is required.");
@@ -59,7 +66,7 @@ namespace RajFabAPI.Controllers.SteamPipeLineApplicationControllers
             if (userIdGuid == Guid.Empty)
                 return Unauthorized("Invalid user.");
 
-            var newAppId = await _service.SaveSteamPipeLineAsync(dto, userIdGuid, "amend", steamPipeLineRegistrationNo);
+            var newAppId = await _service.SaveSteamPipeLineAsync(  dto,  userIdGuid,  "amend",  steamPipeLineRegistrationNo);
 
             return Ok(new
             {
@@ -69,12 +76,10 @@ namespace RajFabAPI.Controllers.SteamPipeLineApplicationControllers
         }
 
         [HttpPost("renew")]
-        public async Task<IActionResult> Renew([FromBody] RenewSteamPipeLineDto dto)
+        public async Task<IActionResult> Renew( [FromBody] RenewSteamPipeLineDto dto)
         {
             var userId = User.FindFirst("userId")?.Value;
-            var userIdGuid = Guid.TryParse(userId, out var parsedGuid)
-                ? parsedGuid
-                : Guid.Empty;
+            var userIdGuid = Guid.TryParse(userId, out var parsedGuid) ? parsedGuid : Guid.Empty;
             var appId = await _service.RenewSteamPipeLineAsync(dto, userIdGuid);
 
             return Ok(new
@@ -84,7 +89,7 @@ namespace RajFabAPI.Controllers.SteamPipeLineApplicationControllers
             });
         }
 
-        [HttpGet("by-application/{*applicationId}")]
+        [HttpGet("by-application/{applicationId}")]
         public async Task<IActionResult> GetByApplicationId(string applicationId)
         {
             if (string.IsNullOrWhiteSpace(applicationId))
@@ -99,10 +104,10 @@ namespace RajFabAPI.Controllers.SteamPipeLineApplicationControllers
             return Ok(result);
         }
 
+      
 
-
-        [HttpGet("by-registration/{*registrationNo}")]
-
+        [HttpGet("by-registration/{registrationNo}")]
+        
         public async Task<IActionResult> GetLatestApproved(string registrationNo)
         {
             var result = await _service.GetLatestApprovedByRegistrationNoAsync(WebUtility.UrlDecode(registrationNo));
@@ -120,8 +125,8 @@ namespace RajFabAPI.Controllers.SteamPipeLineApplicationControllers
             return Ok(result);
         }
 
-        [HttpPost("update/{*applicationId}")]
-        public async Task<IActionResult> Update(string applicationId, [FromBody] CreateSteamPipeLineDto dto)
+        [HttpPost("update/{applicationId}")]
+        public async Task<IActionResult> Update(  string applicationId,   [FromBody] CreateSteamPipeLineDto dto)
         {
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
@@ -136,8 +141,15 @@ namespace RajFabAPI.Controllers.SteamPipeLineApplicationControllers
             });
         }
 
+        [HttpPost("generate-pdf/{applicationId}")]
+        public async Task<IActionResult> GeneratePdf(string applicationId)
+        {
+            var filePath = await _service.GenerateStplPdfAsync(WebUtility.UrlDecode(applicationId));
+            return Ok(new { success = true, message = "PDF generated successfully" });
+        }
+
         [HttpPost("close")]
-        public async Task<IActionResult> Close([FromBody] CreateSteamPipeLineCloseDto dto)
+        public async Task<IActionResult> Close(  [FromBody] CreateSteamPipeLineCloseDto dto)
         {
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
@@ -151,32 +163,5 @@ namespace RajFabAPI.Controllers.SteamPipeLineApplicationControllers
                 ApplicationId = applicationId
             });
         }
-
-        //[HttpGet("generate-pdf/{*applicationId}")]
-        //public async Task<IActionResult> GeneratePdf(string applicationId)
-        //{
-        //    try
-        //    {
-        //        var filePath = await _service.GenerateSteamPipeLinePdfAsync(WebUtility.UrlDecode(applicationId));
-
-        //        if (!System.IO.File.Exists(filePath))
-        //            return NotFound("PDF not found");
-
-        //        var fileBytes = await System.IO.File.ReadAllBytesAsync(filePath);
-
-        //        return File(fileBytes, "application/pdf", Path.GetFileName(filePath));
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        return BadRequest(new
-        //        {
-        //            message = ex.Message,
-        //            inner = ex.InnerException?.Message,
-        //            stack = ex.StackTrace
-        //        });
-        //    }
-
-        //}
-        
     }
 }

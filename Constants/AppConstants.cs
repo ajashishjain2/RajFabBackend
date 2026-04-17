@@ -56,6 +56,7 @@ namespace RajFabAPI.Constants
             public const string BoierDrawingRenewal = "Boier Drawing Renewal";
             public const string BoilerInspection = "Boiler Inspection";
             public const string FactoryNonHazardous = "Factory Non-Hazardous";
+            public const string SMTCRegistration = "SMTC Registration";
         }
 
         public static class BoilerApplicationType
