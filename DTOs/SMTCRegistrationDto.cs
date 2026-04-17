@@ -4,20 +4,41 @@ namespace RajFabAPI.DTOs
 {
     public class CreateSMTCRegistrationDto
     {
-        [Required]
-        public string FactoryRegistrationNo { get; set; } = null!;
+        public string? FactoryRegistrationNo { get; set; }
 
-        public bool TrainingCenterAvailable { get; set; }
+        public SMTCFactoryDto? Factory { get; set; }
 
-        public int? SeatingCapacity { get; set; }
-
-        public string? TrainingCenterPhotoPath { get; set; }
-
-        public bool? AudioVideoFacility { get; set; }
-
-        public string? Comments { get; set; }
+        public SMTCFacilityDto? Facility { get; set; }
 
         public List<SMTCTrainerDto> Trainers { get; set; } = new();
+
+        // Helpers for service layer
+        public string? GetFactoryRegistrationNo() => FactoryRegistrationNo ?? Factory?.FactoryRegistrationNo;
+        public bool GetTrainingCenterAvailable() => Facility?.TrainingCenterAvailable == true;
+        public int? GetSeatingCapacity() => Facility?.SeatingCapacity;
+        public string? GetTrainingCenterPhotoPath() => Facility?.TrainingCenterPhotoPath;
+        public bool? GetAudioVideoFacility() => Facility?.AudioVideoFacility;
+        public string? GetComments() => Facility?.Comments;
+    }
+
+    public class SMTCFacilityDto
+    {
+        public bool? TrainingCenterAvailable { get; set; }
+        public int? SeatingCapacity { get; set; }
+        public string? TrainingCenterPhotoPath { get; set; }
+        public bool? AudioVideoFacility { get; set; }
+        public string? Comments { get; set; }
+    }
+
+    public class SMTCFactoryDto
+    {
+        public string? FactoryRegistrationNo { get; set; }
+        public string? FactoryName { get; set; }
+        public string? FactoryAddress { get; set; }
+        public string? FactoryArea { get; set; }
+        public string? FactoryDistrict { get; set; }
+        public string? FactoryManagerName { get; set; }
+        public string? FactoryManagerMobile { get; set; }
     }
 
     public class SMTCTrainerDto

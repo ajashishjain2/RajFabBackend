@@ -194,6 +194,7 @@ namespace RajFabAPI.Data
         
         public DbSet<BoilerCategory> BoilerCategories { get; set; }
         public DbSet<BoilerFee> BoilerFees { get; set; }
+        public DbSet<BoilerCertificateApplication> BoilerCertificateApplications { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

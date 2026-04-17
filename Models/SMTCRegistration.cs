@@ -37,6 +37,12 @@ namespace RajFabAPI.Models
 
         public DateTime UpdatedAt { get; set; } = DateTime.Now;
 
+        public decimal Amount { get; set; } = 0;
+        public bool IsPaymentCompleted { get; set; } = false;
+        public bool IsESignCompleted { get; set; } = false;
+        [MaxLength(500)]
+        public string? ApplicationPDFUrl { get; set; }
+
         // Navigation
         public ICollection<SMTCTrainerDetail> Trainers { get; set; } = new List<SMTCTrainerDetail>();
     }
