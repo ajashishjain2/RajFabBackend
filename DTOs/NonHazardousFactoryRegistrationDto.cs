@@ -9,6 +9,7 @@ namespace RajFabAPI.DTOs
         public FactoryBasicDto FactoryDetails { get; set; }
         public string ApplicationNumber { get; set; }
         public string? ApplicationPDFUrl { get; set; }
+        public string? CertificatePDFUrl { get; set; }
         public string? ObjectionLetterUrl { get; set; }
         public decimal Version { get; set; } = 1.0m;
         public string Status { get; set; }
