@@ -104,7 +104,7 @@ namespace RajFabAPI.Controllers.FactoryControllers
 
                 _logger.LogInformation("[POST] ESign generated, AppId: {AppId}", applicationId);
 
-                return Ok(new { success = true, data = html });
+                return Ok(new { success = true, html });
             }
             catch (Exception ex)
             {
@@ -221,7 +221,7 @@ namespace RajFabAPI.Controllers.FactoryControllers
                 var certificateId = await _service.GenerateNonHazardousCertificateAsync(dto, userIdGuid, Guid.Parse(registrationId));
                 var html = await _eSignService.GenerateCertificateESignHtmlAsync(certificateId);
 
-                return Ok(new { success = true, data = html });
+                return Ok(new { success = true, html });
             }
             catch (ArgumentException ex)
             {

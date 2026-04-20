@@ -418,6 +418,35 @@ IF COL_LENGTH(N'[dbo].[FactoryRegistrations]', 'AssignedToName') IS NULL
 ");*/
     #endregion
     #region
+    // Ensure BoilerCertificateApplications table exists (safety net)
+    try
+    {
+        context.Database.ExecuteSqlRaw(@"
+IF OBJECT_ID(N'[dbo].[BoilerCertificateApplications]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [dbo].[BoilerCertificateApplications](
+        [Id] uniqueidentifier NOT NULL CONSTRAINT [DF_BCA_Id] DEFAULT(NEWID()),
+        [ApplicationId] nvarchar(100) NOT NULL,
+        [CertificateType] nvarchar(50) NOT NULL,
+        [UserId] uniqueidentifier NOT NULL,
+        [DataJson] nvarchar(max) NOT NULL CONSTRAINT [DF_BCA_DataJson] DEFAULT(N'{}'),
+        [Status] nvarchar(20) NOT NULL CONSTRAINT [DF_BCA_Status] DEFAULT(N'Submitted'),
+        [CreatedAt] datetime2 NOT NULL CONSTRAINT [DF_BCA_CreatedAt] DEFAULT(SYSUTCDATETIME()),
+        [UpdatedAt] datetime2 NULL,
+        CONSTRAINT [PK_BoilerCertificateApplications] PRIMARY KEY CLUSTERED ([Id] ASC)
+    )
+    CREATE NONCLUSTERED INDEX [IX_BCA_ApplicationId] ON [dbo].[BoilerCertificateApplications] ([ApplicationId] ASC)
+    CREATE NONCLUSTERED INDEX [IX_BCA_CertificateType] ON [dbo].[BoilerCertificateApplications] ([CertificateType] ASC)
+    CREATE NONCLUSTERED INDEX [IX_BCA_UserId] ON [dbo].[BoilerCertificateApplications] ([UserId] ASC)
+    PRINT N'BoilerCertificateApplications table created successfully'
+END
+");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"BoilerCertificateApplications safety net failed: {ex.Message}");
+    }
+
     // Ensure DocumentTypes columns and BoilerDocumentTypes table (safety net)
     try
     {

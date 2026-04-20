@@ -446,6 +446,39 @@ namespace RajFabAPI.Services
                             });
                         }
                     }
+                    else if (appRegistration?.ApplicationTypeName == ApplicationTypeNames.FactoryNonHazardous)
+                    {
+                        var appId = Guid.Parse(appRegistration.ApplicationId);
+
+                        var nhfr = _db.NonHazardousFactoryRegistrations
+                            .FirstOrDefault(x => x.Id == appId);
+
+                        var estReg = _db.EstablishmentRegistrations
+                            .FirstOrDefault(x => x.RegistrationNumber == nhfr.FactoryRegistrationNumber);
+
+                        var estDetails = _db.EstablishmentDetails
+                            .FirstOrDefault(x => x.Id == estReg.EstablishmentDetailId);
+
+                        result.Add(new ApplicationApprovalDashboardDto
+                        {
+                            ApprovalRequestId = item.Id,
+                            ModuleId = appRegistration.ModuleId,
+                            ApplicationId = appId,
+                            CreatedDate = appRegistration.CreatedDate,
+                            ApplicationType = appRegistration.ApplicationTypeName,
+
+                            // Safe fallback if details missing
+                            ApplicationTitle = estDetails?.EstablishmentName ?? "",
+
+                            ApplicationRegistrationNumber = nhfr.ApplicationNumber,
+                            Status = nhfr.Status,
+
+                            TotalEmployees =
+                                (estDetails?.TotalNumberOfEmployee ?? 0) +
+                                (estDetails?.TotalNumberOfContractEmployee ?? 0) +
+                                (estDetails?.TotalNumberOfInterstateWorker ?? 0)
+                        });
+                    }
                     else if (appRegistration.ApplicationTypeName == ApplicationTypeNames.ManagerChange)
                     {
                         // Parse ApplicationId safely

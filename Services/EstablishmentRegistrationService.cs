@@ -4042,7 +4042,7 @@ namespace RajFabAPI.Services
         {
             if (dto == null) throw new ArgumentNullException(nameof(dto));
 
-            var fileName = $"certificate_{dto.ApplicationId}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+            var fileName = $"certificate_{DateTime.Now:yyyyMMddHHmmss}.pdf";
 
             var webRootPath = _environment.WebRootPath;
             if (string.IsNullOrWhiteSpace(webRootPath))
