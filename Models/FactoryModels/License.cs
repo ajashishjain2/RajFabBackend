@@ -19,6 +19,9 @@ namespace RajFabAPI.Models
         public string? FactoryRegistrationNumber { get; set; }
         public string ApplicationNumber { get; set; }
 
+        [MaxLength(50)]
+        public string ApplicationId { get; set; } = string.Empty;
+
         public int NoOfYears { get; set; } = 1;
 
         [Required]

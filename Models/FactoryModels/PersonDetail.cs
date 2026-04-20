@@ -52,6 +52,9 @@ namespace RajFabAPI.Models
         [MaxLength(50)]
         public string? Mobile { get; set; }
 
+        [MaxLength(200)]
+        public string? FatherOrHusbandName { get; set; }
+
         public DateTime CreatedAt { get; set; } = DateTime.Now;
         public DateTime UpdatedAt { get; set; } = DateTime.Now;
     }

@@ -196,6 +196,14 @@ namespace RajFabAPI.Data
         public DbSet<BoilerFee> BoilerFees { get; set; }
         public DbSet<BoilerCertificateApplication> BoilerCertificateApplications { get; set; }
 
+        // New tables from DB schema sync
+        public DbSet<SubDivision> SubDivisions { get; set; }
+        public DbSet<FeeStructure> FeeStructures { get; set; }
+        public DbSet<ApplicationApprovalHistory> ApplicationApprovalHistory { get; set; }
+        public DbSet<UserPrivilege> UserPrivileges { get; set; }
+        public DbSet<CommencementCessation> CommencementCessations { get; set; }
+        public DbSet<FactoryMapHazardousChemical> FactoryMapHazardousChemicals { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -204,6 +212,23 @@ namespace RajFabAPI.Data
             var stringToGuid = new ValueConverter<string, Guid>(v => Guid.Parse(v), v => v.ToString());
             modelBuilder.Entity<User>()
                     .ToTable(tb => tb.UseSqlOutputClause(false));
+
+            // New table configurations
+            modelBuilder.Entity<UserPrivilege>()
+                .HasKey(up => new { up.UserId, up.PrivilegeId });
+
+            modelBuilder.Entity<ApplicationApprovalHistory>()
+                .ToTable("ApplicationApprovalHistory");
+
+            modelBuilder.Entity<FeeStructure>()
+                .ToTable("FeeStructure");
+
+            modelBuilder.Entity<SubDivision>()
+                .ToTable("SubDivisions");
+
+            modelBuilder.Entity<BoilerDrawingApplication>()
+                .ToTable("BoilerDrawingRegistrations");
+
             // Configure FormModule
             // modelBuilder.Entity<FormModule>(entity =>
             // {

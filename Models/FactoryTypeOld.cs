@@ -56,6 +56,7 @@ namespace RajFabAPI.Models
         public string Id { get; set; } = Guid.NewGuid().ToString();
         public string ManufacturingProcessTypeId { get; set; } = string.Empty;
         public string DocumentTypeId { get; set; } = string.Empty;
+        public string ProcessTypeId { get; set; } = string.Empty;
         public bool IsRequired { get; set; } = true;
         public string? ConditionalField { get; set; } // Field that determines if this document is required
         public string? ConditionalValue { get; set; } // Value that makes this document required

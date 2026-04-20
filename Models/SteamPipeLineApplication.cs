@@ -41,6 +41,11 @@ namespace RajFabAPI.Models
         public string Type { get; set; } = string.Empty;// new / amendment / renew      
         public DateTime CreatedAt { get; set; } = DateTime.Now;
         public DateTime UpdatedAt { get; set; } = DateTime.Now;
+
+        [MaxLength(500)]
+        public string? ApplicationPDFUrl { get; set; }
+        public bool IsESignCompleted { get; set; } = false;
+        public bool IsPaymentCompleted { get; set; } = false;
     }
 
 
