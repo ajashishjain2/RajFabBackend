@@ -9,6 +9,7 @@ using System.Text.Json;
 namespace RajFabAPI.Controllers.BoilerControllers
 {
     [ApiController]
+    [Tags("Boiler Certificate Forms")]
     public class BoilerCertificateFormsController : ControllerBase
     {
         private readonly ApplicationDbContext _db;
@@ -129,12 +130,38 @@ namespace RajFabAPI.Controllers.BoilerControllers
         {
             var entity = await _db.BoilerCertificateApplications
                 .FirstOrDefaultAsync(x => x.ApplicationId == applicationId && x.CertificateType == certType);
-
             if (entity == null)
                 return NotFound(new { success = false, message = "Application not found." });
-
             var data = JsonSerializer.Deserialize<object>(entity.DataJson);
             return Ok(new { success = true, applicationId = entity.ApplicationId, status = entity.Status, data, createdAt = entity.CreatedAt });
+        }
+
+        private async Task<IActionResult> GetAllByType(string certType)
+        {
+            var userId = GetUserId();
+            var query = _db.BoilerCertificateApplications
+                .Where(x => x.CertificateType == certType)
+                .OrderByDescending(x => x.CreatedAt)
+                .AsQueryable();
+
+            // Filter by user if authenticated as applicant
+            if (userId != Guid.Empty && !User.IsInRole("Admin") && !User.IsInRole("Inspector"))
+            {
+                query = query.Where(x => x.UserId == userId);
+            }
+
+            var list = await query.Select(x => new
+            {
+                x.Id,
+                x.ApplicationId,
+                x.CertificateType,
+                x.UserId,
+                x.Status,
+                x.CreatedAt,
+                x.UpdatedAt
+            }).ToListAsync();
+
+            return Ok(new { success = true, count = list.Count, data = list });
         }
 
         // ── BOE Certificate ──────────────────────────────────────────────────
@@ -144,12 +171,18 @@ namespace RajFabAPI.Controllers.BoilerControllers
         [HttpGet("api/BOECertificate/application/{applicationId}")]
         public Task<IActionResult> GetBOE(string applicationId) => GetByAppId("BOE", applicationId);
 
+        [HttpGet("api/BOECertificate/all")]
+        public Task<IActionResult> GetAllBOE() => GetAllByType("BOE");
+
         // ── FOE Certificate ──────────────────────────────────────────────────
         [HttpPost("api/FOECertificate/create")]
         public Task<IActionResult> CreateFOE([FromBody] JsonElement body) => CreateCertificate("FOE", "FOE", body);
 
         [HttpGet("api/FOECertificate/application/{applicationId}")]
         public Task<IActionResult> GetFOE(string applicationId) => GetByAppId("FOE", applicationId);
+
+        [HttpGet("api/FOECertificate/all")]
+        public Task<IActionResult> GetAllFOE() => GetAllByType("FOE");
 
         // ── BO Attendant Certificate ─────────────────────────────────────────
         [HttpPost("api/BOAttendantCertificate/create")]
@@ -158,12 +191,18 @@ namespace RajFabAPI.Controllers.BoilerControllers
         [HttpGet("api/BOAttendantCertificate/application/{applicationId}")]
         public Task<IActionResult> GetBOAttendant(string applicationId) => GetByAppId("BOAttendant", applicationId);
 
+        [HttpGet("api/BOAttendantCertificate/all")]
+        public Task<IActionResult> GetAllBOAttendant() => GetAllByType("BOAttendant");
+
         // ── FO Attendant Certificate ─────────────────────────────────────────
         [HttpPost("api/FOAttendantCertificate/create")]
         public Task<IActionResult> CreateFOAttendant([FromBody] JsonElement body) => CreateCertificate("FOAttendant", "FOAT", body);
 
         [HttpGet("api/FOAttendantCertificate/application/{applicationId}")]
         public Task<IActionResult> GetFOAttendant(string applicationId) => GetByAppId("FOAttendant", applicationId);
+
+        [HttpGet("api/FOAttendantCertificate/all")]
+        public Task<IActionResult> GetAllFOAttendant() => GetAllByType("FOAttendant");
 
         // ── Boiler Component / Fitting ───────────────────────────────────────
         [HttpPost("api/BoilerComponentFitting/create")]
@@ -172,6 +211,9 @@ namespace RajFabAPI.Controllers.BoilerControllers
         [HttpGet("api/BoilerComponentFitting/application/{applicationId}")]
         public Task<IActionResult> GetComponentFitting(string applicationId) => GetByAppId("BoilerComponentFitting", applicationId);
 
+        [HttpGet("api/BoilerComponentFitting/all")]
+        public Task<IActionResult> GetAllComponentFitting() => GetAllByType("BoilerComponentFitting");
+
         // ── Boiler Manufacture Drawing ───────────────────────────────────────
         [HttpPost("api/BoilerManufactureDrawing/create")]
         public Task<IActionResult> CreateManufactureDrawing([FromBody] JsonElement body) => CreateCertificate("BoilerManufactureDrawing", "BMD", body);
@@ -179,11 +221,17 @@ namespace RajFabAPI.Controllers.BoilerControllers
         [HttpGet("api/BoilerManufactureDrawing/application/{applicationId}")]
         public Task<IActionResult> GetManufactureDrawing(string applicationId) => GetByAppId("BoilerManufactureDrawing", applicationId);
 
+        [HttpGet("api/BoilerManufactureDrawing/all")]
+        public Task<IActionResult> GetAllManufactureDrawing() => GetAllByType("BoilerManufactureDrawing");
+
         // ── Hazardous Worker Registration ────────────────────────────────────
         [HttpPost("api/HazardousWorker/create")]
         public Task<IActionResult> CreateHazardousWorker([FromBody] JsonElement body) => CreateCertificate("HazardousWorker", "HZW", body);
 
         [HttpGet("api/HazardousWorker/application/{applicationId}")]
         public Task<IActionResult> GetHazardousWorker(string applicationId) => GetByAppId("HazardousWorker", applicationId);
+
+        [HttpGet("api/HazardousWorker/all")]
+        public Task<IActionResult> GetAllHazardousWorker() => GetAllByType("HazardousWorker");
     }
 }
