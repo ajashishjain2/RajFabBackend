@@ -393,6 +393,18 @@ namespace RajFabAPI.Services
             if (x == null)
                 return null;
 
+            var applicationHistory = await _dbcontext.ApplicationHistories
+                .AsNoTracking()
+                .Where(h => h.ApplicationId == applicationId)
+                .OrderByDescending(h => h.ActionDate)
+                .ToListAsync();
+
+            var transactionHistory = await _dbcontext.Set<Transaction>()
+                .AsNoTracking()
+                .Where(t => t.ApplicationId == applicationId)
+                .OrderByDescending(t => t.CreatedAt)
+                .ToListAsync();
+
             return new SteamPipeLineFullResponseDto
             {
                 ApplicationId = x.ApplicationId,
@@ -432,7 +444,10 @@ namespace RajFabAPI.Services
                 Type = x.Type,
                 Version = x.Version,
                 Status = x.Status,
-                IsActive = x.IsActive
+                IsActive = x.IsActive,
+
+                ApplicationHistory = applicationHistory,
+                TransactionHistory = transactionHistory
             };
         }
         

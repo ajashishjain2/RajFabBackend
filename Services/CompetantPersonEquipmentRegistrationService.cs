@@ -223,6 +223,18 @@ namespace RajFabAPI.Services
                 .Where(e => e.EquipmentRegistrationId == x.Id)
                 .ToListAsync();
 
+            var applicationHistory = await _dbcontext.ApplicationHistories
+                .AsNoTracking()
+                .Where(h => h.ApplicationId == applicationId)
+                .OrderByDescending(h => h.ActionDate)
+                .ToListAsync();
+
+            var transactionHistory = await _dbcontext.Set<Transaction>()
+                .AsNoTracking()
+                .Where(t => t.ApplicationId == applicationId)
+                .OrderByDescending(t => t.CreatedAt)
+                .ToListAsync();
+
             return new CompetentEquipmentDetailsDto
             {
                 ApplicationId = x.ApplicationId,
@@ -244,7 +256,10 @@ namespace RajFabAPI.Services
                     DateOfCalibration = e.DateOfCalibration,
                     CalibrationValidity = e.CalibrationValidity,
                     CalibrationCertificatePath = e.CalibrationCertificatePath
-                }).ToList()
+                }).ToList(),
+
+                ApplicationHistory = applicationHistory,
+                TransactionHistory = transactionHistory
             };
         }
 

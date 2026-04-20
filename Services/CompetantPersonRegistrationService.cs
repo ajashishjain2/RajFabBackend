@@ -278,6 +278,18 @@ namespace RajFabAPI.Services
                 .Where(x => x.RegistrationId == reg.Id)
                 .ToListAsync();
 
+            var applicationHistory = await _dbcontext.ApplicationHistories
+                .AsNoTracking()
+                .Where(h => h.ApplicationId == applicationId)
+                .OrderByDescending(h => h.ActionDate)
+                .ToListAsync();
+
+            var transactionHistory = await _dbcontext.Set<Transaction>()
+                .AsNoTracking()
+                .Where(t => t.ApplicationId == applicationId)
+                .OrderByDescending(t => t.CreatedAt)
+                .ToListAsync();
+
             return new CompetentRegistrationDetailsDto
             {
                 ApplicationId = reg.ApplicationId,
@@ -348,7 +360,10 @@ namespace RajFabAPI.Services
                     PhotoPath = p.PhotoPath,
                     SignPath = p.SignPath,
                     AttachmentPath = p.AttachmentPath
-                }).ToList()
+                }).ToList(),
+
+                ApplicationHistory = applicationHistory,
+                TransactionHistory = transactionHistory
             };
         }
 

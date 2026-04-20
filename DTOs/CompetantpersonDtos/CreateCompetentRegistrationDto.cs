@@ -1,5 +1,6 @@
 ﻿namespace RajFabAPI.DTOs.CompetantpersonDtos;
 using System.ComponentModel.DataAnnotations;
+using global::RajFabAPI.Models;
 
 
 public class CompEstablishmentDto
@@ -54,6 +55,9 @@ public class CompetentRegistrationDetailsDto
     public CompOccupierDto? Occupier { get; set; }
 
     public List<CompetentPersonDto>? Persons { get; set; }
+
+    public List<ApplicationHistory> ApplicationHistory { get; set; } = new();
+    public List<Transaction> TransactionHistory { get; set; } = new();
 }
 
 
@@ -150,6 +154,9 @@ public class CompetentEquipmentDetailsDto
     public DateTime? ValidUpto { get; set; }
 
     public List<CompetentEquipmentDto>? Equipments { get; set; }
+
+    public List<ApplicationHistory> ApplicationHistory { get; set; } = new();
+    public List<Transaction> TransactionHistory { get; set; } = new();
 }
 
 
