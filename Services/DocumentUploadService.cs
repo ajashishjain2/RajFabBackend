@@ -95,6 +95,9 @@ namespace RajFabAPI.Services
 
         public async Task<DocumentUploadDto> UploadAsync(IFormFile file, Guid userId, Guid moduleId, string moduleDocType)
         {
+            if (string.IsNullOrWhiteSpace(moduleDocType))
+                moduleDocType = "General";
+
             if (userId == Guid.Empty)
                 throw new InvalidOperationException("Invalid user");
 
