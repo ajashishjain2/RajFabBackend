@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using RajFabAPI.Models;
 
 namespace RajFabAPI.DTOs
 {
@@ -9,6 +10,7 @@ namespace RajFabAPI.DTOs
         public Guid Id { get; set; }
         public Guid UserId { get; set; }
 
+        // ...existing properties...
         // ?? Factory Info
         public string FactoryName { get; set; } = string.Empty;
         public string FactoryRegistrationNumber { get; set; } = string.Empty;
@@ -53,6 +55,10 @@ namespace RajFabAPI.DTOs
         public decimal Version { get; set; }
         public bool IsActive { get; set; }
         public DateTime CreatedAt { get; set; }
+
+        // ?? History
+        public List<ApplicationHistory> ApplicationHistory { get; set; } = new();
+        public List<Transaction> TransactionHistory { get; set; } = new();
     }
 
 

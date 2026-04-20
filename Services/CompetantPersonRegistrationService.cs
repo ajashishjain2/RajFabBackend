@@ -151,6 +151,20 @@ namespace RajFabAPI.Services
                 };
 
                 _dbcontext.CompetentPersonRegistrations.Add(registration);
+
+                _dbcontext.ApplicationHistories.Add(new ApplicationHistory
+                {
+                    ApplicationId = registration.ApplicationId,
+                    ApplicationType = "Competent Person Registration",
+                    Action = "Application Submitted",
+                    PreviousStatus = null,
+                    NewStatus = "Pending",
+                    Comments = $"Competent Person {type} application submitted",
+                    ActionBy = userId.ToString(),
+                    ActionByName = "Applicant",
+                    ActionDate = DateTime.Now
+                });
+
                 await _dbcontext.SaveChangesAsync();
 
                

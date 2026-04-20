@@ -133,7 +133,29 @@ namespace RajFabAPI.Controllers.BoilerControllers
             if (entity == null)
                 return NotFound(new { success = false, message = "Application not found." });
             var data = JsonSerializer.Deserialize<object>(entity.DataJson);
-            return Ok(new { success = true, applicationId = entity.ApplicationId, status = entity.Status, data, createdAt = entity.CreatedAt });
+
+            var applicationHistory = await _db.ApplicationHistories
+                .AsNoTracking()
+                .Where(x => x.ApplicationId == applicationId)
+                .OrderByDescending(x => x.ActionDate)
+                .ToListAsync();
+
+            var transactionHistory = await _db.Set<Transaction>()
+                .AsNoTracking()
+                .Where(t => t.ApplicationId == applicationId)
+                .OrderByDescending(t => t.CreatedAt)
+                .ToListAsync();
+
+            return Ok(new
+            {
+                success = true,
+                applicationId = entity.ApplicationId,
+                status = entity.Status,
+                data,
+                createdAt = entity.CreatedAt,
+                applicationHistory,
+                transactionHistory
+            });
         }
 
         private async Task<IActionResult> GetAllByType(string certType)

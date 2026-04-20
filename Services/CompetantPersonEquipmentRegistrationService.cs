@@ -160,6 +160,20 @@ namespace RajFabAPI.Services
                 };
 
                 _dbcontext.CompetentEquipmentRegistrations.Add(registration);
+
+                _dbcontext.ApplicationHistories.Add(new ApplicationHistory
+                {
+                    ApplicationId = registration.ApplicationId,
+                    ApplicationType = "Competent Person Equipment Registration",
+                    Action = "Application Submitted",
+                    PreviousStatus = null,
+                    NewStatus = "Pending",
+                    Comments = $"Competent Person Equipment {type} application submitted",
+                    ActionBy = userId.ToString(),
+                    ActionByName = "Applicant",
+                    ActionDate = DateTime.Now
+                });
+
                 await _dbcontext.SaveChangesAsync();
 
                

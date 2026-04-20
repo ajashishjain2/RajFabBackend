@@ -214,6 +214,20 @@ namespace RajFabAPI.Services
                 };
 
                 _dbcontext.SteamPipeLineApplications.Add(entity);
+
+                _dbcontext.ApplicationHistories.Add(new ApplicationHistory
+                {
+                    ApplicationId = entity.ApplicationId,
+                    ApplicationType = "Steam Pipe Line Registration",
+                    Action = "Application Submitted",
+                    PreviousStatus = null,
+                    NewStatus = "Pending",
+                    Comments = $"Steam Pipe Line {type} application submitted",
+                    ActionBy = userId.ToString(),
+                    ActionByName = "Applicant",
+                    ActionDate = DateTime.Now
+                });
+
                 await _dbcontext.SaveChangesAsync();
 
                 await tx.CommitAsync();
@@ -355,6 +369,19 @@ namespace RajFabAPI.Services
                 };
 
                 _dbcontext.SteamPipeLineApplications.Add(entity);
+
+                _dbcontext.ApplicationHistories.Add(new ApplicationHistory
+                {
+                    ApplicationId = entity.ApplicationId,
+                    ApplicationType = "Steam Pipe Line Renewal",
+                    Action = "Application Submitted",
+                    PreviousStatus = null,
+                    NewStatus = "Pending",
+                    Comments = "Steam Pipe Line renewal application submitted",
+                    ActionBy = userId.ToString(),
+                    ActionByName = "Applicant",
+                    ActionDate = DateTime.Now
+                });
 
                 await _dbcontext.SaveChangesAsync();
                 await tx.CommitAsync();
@@ -615,6 +642,19 @@ namespace RajFabAPI.Services
 
                 entity.UpdatedAt = DateTime.Now;
 
+                _dbcontext.ApplicationHistories.Add(new ApplicationHistory
+                {
+                    ApplicationId = entity.ApplicationId,
+                    ApplicationType = "Steam Pipe Line",
+                    Action = "Application Updated",
+                    PreviousStatus = entity.Status,
+                    NewStatus = entity.Status,
+                    Comments = "Steam Pipe Line application updated by applicant",
+                    ActionBy = "Applicant",
+                    ActionByName = "Applicant",
+                    ActionDate = DateTime.Now
+                });
+
                 await _dbcontext.SaveChangesAsync();
                 await tx.CommitAsync();
 
@@ -687,6 +727,20 @@ namespace RajFabAPI.Services
                 };
 
                 _dbcontext.SteamPipeLineClosures.Add(close);
+
+                _dbcontext.ApplicationHistories.Add(new ApplicationHistory
+                {
+                    ApplicationId = close.ApplicationId,
+                    ApplicationType = "Steam Pipe Line Closure",
+                    Action = "Application Submitted",
+                    PreviousStatus = null,
+                    NewStatus = "Pending",
+                    Comments = "Steam Pipe Line closure application submitted",
+                    ActionBy = "Applicant",
+                    ActionByName = "Applicant",
+                    ActionDate = DateTime.Now
+                });
+
                 await _dbcontext.SaveChangesAsync();
 
                 await tx.CommitAsync();
