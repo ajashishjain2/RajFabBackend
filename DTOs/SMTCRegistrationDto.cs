@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using RajFabAPI.Models;
 
 namespace RajFabAPI.DTOs
 {
@@ -100,5 +101,8 @@ namespace RajFabAPI.DTOs
         public DateTime? ValidUpto { get; set; }
 
         public List<SMTCTrainerDto> Trainers { get; set; } = new();
+
+        public List<ApplicationHistory> ApplicationHistory { get; set; } = new();
+        public List<Transaction> TransactionHistory { get; set; } = new();
     }
 }

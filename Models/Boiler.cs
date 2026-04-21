@@ -46,6 +46,26 @@ namespace RajFabAPI.Models
         
         [Column(TypeName = "decimal(10,2)")]
         public decimal? AirPreheaterArea { get; set; } // in m²
+
+        public DateTime? ManufacturedDate { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? SuperheatedSteamTemperature { get; set; }
+
+        [MaxLength(200)]
+        public string? ManufacturerName { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? EvaporationCapacity { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? RatedCapacity { get; set; }
+
+        [MaxLength(100)]
+        public string? Model { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? SuperheatedSteamPressure { get; set; }
         
         public DateTime CreatedAt { get; set; } = DateTime.Now;
         public DateTime UpdatedAt { get; set; } = DateTime.Now;
@@ -89,6 +109,15 @@ namespace RajFabAPI.Models
         
         [Column(TypeName = "decimal(11,8)")]
         public decimal? Longitude { get; set; }
+
+        [MaxLength(200)]
+        public string? NearestPoliceStation { get; set; }
+
+        [MaxLength(200)]
+        public string? NearestRailwayStation { get; set; }
+
+        [MaxLength(100)]
+        public string? State { get; set; }
         
         public DateTime CreatedAt { get; set; } = DateTime.Now;
         public DateTime UpdatedAt { get; set; } = DateTime.Now;

@@ -387,6 +387,266 @@ namespace RajFabAPI.Services
                         IsESignCompletedOccupier = appRegistration.IsESignCompletedOccupier
                     });
                 }
+                else if (
+                    appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerManufactureRegistration ||
+                    appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerManufactureAmend ||
+                    appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerManufactureRenewal)
+                {
+                    var bmReg = await _db.BoilerManufactureRegistrations
+                        .FirstOrDefaultAsync(x => x.ApplicationId == appRegistration.ApplicationId);
+                    if (bmReg == null) continue;
+
+                    applicationUserDashboardDtos.Add(new ApplicationUserDashboardDto
+                    {
+                        ApplicationRegistrationId = appRegistration.Id,
+                        ApplicationType = appRegistration.ApplicationTypeName,
+                        Status = bmReg.Status,
+                        CreatedDate = appRegistration.CreatedDate,
+                        ApplicationId = appRegistration.ApplicationId,
+                        ApplicationNumber = bmReg.ApplicationId,
+                        ApplicationTitle = bmReg.ManufactureRegistrationNo ?? "Boiler Manufacturer",
+                        IsPaymentCompleted = bmReg.IsPaymentCompleted,
+                        IsESignCompletedOccupier = appRegistration.IsESignCompletedOccupier,
+                    });
+                }
+                else if (
+                    appRegistration.ApplicationTypeName == ApplicationTypeNames.Stplregistration ||
+                    appRegistration.ApplicationTypeName == ApplicationTypeNames.StplAmendment ||
+                    appRegistration.ApplicationTypeName == ApplicationTypeNames.Stplrenewal)
+                {
+                    var stpl = await _db.SteamPipeLineApplications
+                        .FirstOrDefaultAsync(x => x.ApplicationId == appRegistration.ApplicationId);
+                    if (stpl == null) continue;
+
+                    applicationUserDashboardDtos.Add(new ApplicationUserDashboardDto
+                    {
+                        ApplicationRegistrationId = appRegistration.Id,
+                        ApplicationType = appRegistration.ApplicationTypeName,
+                        Status = stpl.Status,
+                        CreatedDate = appRegistration.CreatedDate,
+                        ApplicationId = appRegistration.ApplicationId,
+                        ApplicationNumber = stpl.ApplicationId,
+                        ApplicationTitle = stpl.SteamPipeLineRegistrationNo ?? "Steam Pipe Line",
+                        IsESignCompletedOccupier = appRegistration.IsESignCompletedOccupier,
+                    });
+                }
+                else if (
+                    appRegistration.ApplicationTypeName == ApplicationTypeNames.EconomiserRegistration ||
+                    appRegistration.ApplicationTypeName == ApplicationTypeNames.Economiserrenewal)
+                {
+                    var eco = await _db.EconomiserRegistrations
+                        .FirstOrDefaultAsync(x => x.ApplicationId == appRegistration.ApplicationId);
+                    if (eco == null) continue;
+
+                    applicationUserDashboardDtos.Add(new ApplicationUserDashboardDto
+                    {
+                        ApplicationRegistrationId = appRegistration.Id,
+                        ApplicationType = appRegistration.ApplicationTypeName,
+                        Status = eco.Status,
+                        CreatedDate = appRegistration.CreatedDate,
+                        ApplicationId = appRegistration.ApplicationId,
+                        ApplicationNumber = eco.ApplicationId,
+                        ApplicationTitle = eco.EconomiserRegistrationNo ?? "Economiser",
+                        IsPaymentCompleted = eco.IsPaymentCompleted,
+                        IsESignCompletedOccupier = appRegistration.IsESignCompletedOccupier,
+                    });
+                }
+                else if (
+                    appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerRepairerRegistration ||
+                    appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerRepairerRenewal)
+                {
+                    var rep = await _db.BoilerRepairerRegistrations
+                        .FirstOrDefaultAsync(x => x.ApplicationId == appRegistration.ApplicationId);
+                    if (rep == null) continue;
+
+                    applicationUserDashboardDtos.Add(new ApplicationUserDashboardDto
+                    {
+                        ApplicationRegistrationId = appRegistration.Id,
+                        ApplicationType = appRegistration.ApplicationTypeName,
+                        Status = rep.Status,
+                        CreatedDate = appRegistration.CreatedDate,
+                        ApplicationId = appRegistration.ApplicationId,
+                        ApplicationNumber = rep.ApplicationId,
+                        ApplicationTitle = rep.RepairerRegistrationNo ?? "Boiler Repairer",
+                        IsPaymentCompleted = rep.IsPaymentCompleted,
+                        IsESignCompletedOccupier = appRegistration.IsESignCompletedOccupier,
+                    });
+                }
+                else if (
+                    appRegistration.ApplicationTypeName == ApplicationTypeNames.WelderRegistration ||
+                    appRegistration.ApplicationTypeName == ApplicationTypeNames.WelderRenewal)
+                {
+                    var welder = await _db.WelderApplications
+                        .FirstOrDefaultAsync(x => x.ApplicationId == appRegistration.ApplicationId);
+                    if (welder == null) continue;
+
+                    applicationUserDashboardDtos.Add(new ApplicationUserDashboardDto
+                    {
+                        ApplicationRegistrationId = appRegistration.Id,
+                        ApplicationType = appRegistration.ApplicationTypeName,
+                        Status = welder.Status,
+                        CreatedDate = appRegistration.CreatedDate,
+                        ApplicationId = appRegistration.ApplicationId,
+                        ApplicationNumber = welder.ApplicationId,
+                        ApplicationTitle = welder.WelderRegistrationNo ?? "Welder",
+                        IsPaymentCompleted = welder.IsPaymentCompleted,
+                        IsESignCompletedOccupier = appRegistration.IsESignCompletedOccupier,
+                    });
+                }
+                else if (
+                    appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerDrawingRegistration ||
+                    appRegistration.ApplicationTypeName == ApplicationTypeNames.BoierDrawingRenewal)
+                {
+                    var drawing = await _db.BoilerDrawingApplications
+                        .FirstOrDefaultAsync(x => x.ApplicationId == appRegistration.ApplicationId);
+                    if (drawing == null) continue;
+
+                    applicationUserDashboardDtos.Add(new ApplicationUserDashboardDto
+                    {
+                        ApplicationRegistrationId = appRegistration.Id,
+                        ApplicationType = appRegistration.ApplicationTypeName,
+                        Status = drawing.Status,
+                        CreatedDate = appRegistration.CreatedDate,
+                        ApplicationId = appRegistration.ApplicationId,
+                        ApplicationNumber = drawing.ApplicationId,
+                        ApplicationTitle = drawing.BoilerDrawingRegistrationNo ?? "Boiler Drawing",
+                        IsPaymentCompleted = drawing.IsPaymentCompleted,
+                        IsESignCompletedOccupier = appRegistration.IsESignCompletedOccupier,
+                    });
+                }
+                else if (appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerComponentFitting)
+                {
+                    var comp = await _db.Set<BoilerRegistration>()
+                        .FirstOrDefaultAsync(x => x.ApplicationId == appRegistration.ApplicationId);
+                    if (comp == null) continue;
+
+                    applicationUserDashboardDtos.Add(new ApplicationUserDashboardDto
+                    {
+                        ApplicationRegistrationId = appRegistration.Id,
+                        ApplicationType = appRegistration.ApplicationTypeName,
+                        Status = comp.Status,
+                        CreatedDate = appRegistration.CreatedDate,
+                        ApplicationId = appRegistration.ApplicationId,
+                        ApplicationTitle = comp.BoilerRegistrationNo ?? "Boiler Component/Fitting",
+                        IsPaymentCompleted = comp.IsPaymentCompleted,
+                        IsESignCompletedOccupier = appRegistration.IsESignCompletedOccupier,
+                    });
+                }
+                else if (appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerManufactureDrawing)
+                {
+                    var mfgDraw = await _db.BoilerDrawingApplications
+                        .FirstOrDefaultAsync(x => x.ApplicationId == appRegistration.ApplicationId);
+                    if (mfgDraw == null) continue;
+
+                    applicationUserDashboardDtos.Add(new ApplicationUserDashboardDto
+                    {
+                        ApplicationRegistrationId = appRegistration.Id,
+                        ApplicationType = appRegistration.ApplicationTypeName,
+                        Status = mfgDraw.Status,
+                        CreatedDate = appRegistration.CreatedDate,
+                        ApplicationId = appRegistration.ApplicationId,
+                        ApplicationNumber = mfgDraw.ApplicationId,
+                        ApplicationTitle = mfgDraw.BoilerDrawingRegistrationNo ?? "Boiler Manufacture Drawing",
+                        IsPaymentCompleted = mfgDraw.IsPaymentCompleted,
+                        IsESignCompletedOccupier = appRegistration.IsESignCompletedOccupier,
+                    });
+                }
+                else if (appRegistration.ApplicationTypeName == ApplicationTypeNames.CompetentPersonRegistration)
+                {
+                    var cp = await _db.CompetentPersonRegistrations
+                        .FirstOrDefaultAsync(x => x.ApplicationId == appRegistration.ApplicationId);
+                    if (cp == null) continue;
+
+                    applicationUserDashboardDtos.Add(new ApplicationUserDashboardDto
+                    {
+                        ApplicationRegistrationId = appRegistration.Id,
+                        ApplicationType = appRegistration.ApplicationTypeName,
+                        Status = cp.Status,
+                        CreatedDate = appRegistration.CreatedDate,
+                        ApplicationId = appRegistration.ApplicationId,
+                        ApplicationNumber = cp.ApplicationId,
+                        ApplicationTitle = cp.CompetentRegistrationNo ?? "Competent Person",
+                        IsESignCompletedOccupier = appRegistration.IsESignCompletedOccupier,
+                    });
+                }
+                else if (appRegistration.ApplicationTypeName == ApplicationTypeNames.CompetentPersonEquipment)
+                {
+                    var cpe = await _db.CompetentEquipmentRegistrations
+                        .FirstOrDefaultAsync(x => x.ApplicationId == appRegistration.ApplicationId);
+                    if (cpe == null) continue;
+
+                    applicationUserDashboardDtos.Add(new ApplicationUserDashboardDto
+                    {
+                        ApplicationRegistrationId = appRegistration.Id,
+                        ApplicationType = appRegistration.ApplicationTypeName,
+                        Status = cpe.Status,
+                        CreatedDate = appRegistration.CreatedDate,
+                        ApplicationId = appRegistration.ApplicationId,
+                        ApplicationNumber = cpe.ApplicationId,
+                        ApplicationTitle = cpe.CompetentEquipmentRegistrationNo ?? "Competent Person Equipment",
+                        IsESignCompletedOccupier = appRegistration.IsESignCompletedOccupier,
+                    });
+                }
+                else if (
+                    appRegistration.ApplicationTypeName == ApplicationTypeNames.SMTCRegistration ||
+                    appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerSmtc)
+                {
+                    var smtc = await _db.SMTCRegistrations
+                        .FirstOrDefaultAsync(x => x.ApplicationId == appRegistration.ApplicationId);
+                    if (smtc == null) continue;
+
+                    applicationUserDashboardDtos.Add(new ApplicationUserDashboardDto
+                    {
+                        ApplicationRegistrationId = appRegistration.Id,
+                        ApplicationType = appRegistration.ApplicationTypeName,
+                        Status = smtc.Status,
+                        CreatedDate = appRegistration.CreatedDate,
+                        ApplicationId = appRegistration.ApplicationId,
+                        ApplicationNumber = smtc.ApplicationId,
+                        ApplicationTitle = smtc.SMTCRegistrationNo ?? "SMTC",
+                        IsESignCompletedOccupier = appRegistration.IsESignCompletedOccupier,
+                    });
+                }
+                else if (
+                    appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerHazardousWorkerRegistration)
+                {
+                    var cert = await _db.BoilerCertificateApplications
+                        .FirstOrDefaultAsync(x => x.ApplicationId == appRegistration.ApplicationId);
+                    if (cert == null) continue;
+
+                    applicationUserDashboardDtos.Add(new ApplicationUserDashboardDto
+                    {
+                        ApplicationRegistrationId = appRegistration.Id,
+                        ApplicationType = appRegistration.ApplicationTypeName,
+                        Status = cert.Status,
+                        CreatedDate = appRegistration.CreatedDate,
+                        ApplicationId = appRegistration.ApplicationId,
+                        ApplicationNumber = cert.ApplicationId,
+                        ApplicationTitle = cert.CertificateType ?? "Hazardous Worker",
+                        IsESignCompletedOccupier = appRegistration.IsESignCompletedOccupier,
+                    });
+                }
+                else if (
+                    appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerAttendant ||
+                    appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerFoAttendant ||
+                    appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerFoeAttendant)
+                {
+                    var cert = await _db.BoilerCertificateApplications
+                        .FirstOrDefaultAsync(x => x.ApplicationId == appRegistration.ApplicationId);
+                    if (cert == null) continue;
+
+                    applicationUserDashboardDtos.Add(new ApplicationUserDashboardDto
+                    {
+                        ApplicationRegistrationId = appRegistration.Id,
+                        ApplicationType = appRegistration.ApplicationTypeName,
+                        Status = cert.Status,
+                        CreatedDate = appRegistration.CreatedDate,
+                        ApplicationId = appRegistration.ApplicationId,
+                        ApplicationNumber = cert.ApplicationId,
+                        ApplicationTitle = cert.CertificateType ?? appRegistration.ApplicationTypeName,
+                        IsESignCompletedOccupier = appRegistration.IsESignCompletedOccupier,
+                    });
+                }
             }
             return applicationUserDashboardDtos;
         }

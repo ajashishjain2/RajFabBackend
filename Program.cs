@@ -17,6 +17,12 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// 1. Security: Hide Kestrel server header
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.AddServerHeader = false;
+});
+
 var logFolder = Path.Combine(Directory.GetCurrentDirectory(), "Logs");
 
 if (!Directory.Exists(logFolder))
@@ -44,21 +50,44 @@ builder.Host.UseSerilog();
 
 
 // Add services to the container.
-builder.Services.AddControllers()
-    .AddJsonOptions(options =>
-    {
-        options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
-        options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
-        options.JsonSerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull;
-    });
+builder.Services.AddControllers(options =>
+{
+    options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+})
+.AddJsonOptions(options =>
+{
+    options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+    options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+    options.JsonSerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull;
+});
 builder.Services.AddEndpointsApiExplorer();
-// builder.Services.AddControllers(options =>
-// {
-//     options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
-// });
 builder.Services.AddSwaggerGen(options =>
 {
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "RajFAB API",
+        Version = "v1",
+        Description = "Rajasthan Factories and Boilers Department - Complete API for Factory Registration, Licensing, Boiler Management, Inspections, and more.",
+        Contact = new OpenApiContact
+        {
+            Name = "RajFAB Support",
+            Email = "support@rajfab.gov.in"
+        }
+    });
+
     options.OperationFilter<FileUploadOperationFilter>();
+
+    // Group endpoints by controller tags
+    options.TagActionsBy(api =>
+    {
+        if (api.GroupName != null) return new[] { api.GroupName };
+        if (api.ActionDescriptor is Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor controllerActionDescriptor)
+        {
+            return new[] { controllerActionDescriptor.ControllerName };
+        }
+        return new[] { "Other" };
+    });
+    options.DocInclusionPredicate((name, api) => true);
 
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
@@ -131,7 +160,6 @@ builder.Services.AddScoped<IRoleService, RoleService>();
 builder.Services.AddScoped<IEnhancedPrivilegeService, EnhancedPrivilegeService>();
 builder.Services.AddScoped<IModuleService, ModuleService>();
 // Add custom services
-builder.Services.AddScoped<IModuleService, ModuleService>();
 builder.Services.AddScoped<IFormService, FormService>();
 builder.Services.AddScoped<ISubmissionService, SubmissionService>();
 builder.Services.AddScoped<IDynamicTableService, DynamicTableService>();
@@ -201,14 +229,9 @@ builder.Services.AddCors(options =>
     options.AddPolicy("AllowReactApp", policy =>
     {
         policy.WithOrigins(
-               "http://10.68.108.29",
-                "http://10.68.108.29:8080",
-               "http://10.68.211.24",
-               "http://10.68.211.24:8080",
                "http://10.70.234.214",
                "http://10.70.234.214:8080",
-               "http://localhost:8080",
-               "*"
+               "http://localhost:8080"
            )
            .AllowAnyHeader()
            .AllowAnyMethod()
@@ -223,43 +246,58 @@ builder.Services.AddHttpClient();
 
 var app = builder.Build();
 
-// app.Use(async (context, next) =>
-// {
-//     context.Response.Headers.Remove("Server");
-//     context.Response.Headers.Remove("X-Powered-By");
-//     await next();
-// });
+// ── Security Headers Middleware ──────────────────────────────────────────────
+// Fix 1: Remove server version disclosure
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.Remove("Server");
+    context.Response.Headers.Remove("X-Powered-By");
+    await next();
+});
 
-// app.Use(async (context, next) =>
-// {
-//     context.Response.Headers.Add("X-Frame-Options", "DENY");
-//     context.Response.Headers.Add("X-Content-Type-Options", "nosniff");
-//     context.Response.Headers.Add("X-XSS-Protection", "1; mode=block");
-//     context.Response.Headers["Referrer-Policy"] = "no-referrer";
-//     context.Response.Headers["Permissions-Policy"] = "geolocation=(), microphone=()";
-//     await next();
-// });
+// Fix 2: Clickjacking + general security headers
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-Frame-Options"] = "DENY";
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-XSS-Protection"] = "1; mode=block";
+    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    context.Response.Headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()";
+    await next();
+});
 
-// app.Use(async (context, next) =>
-// {
-//     context.Response.Headers.Add("Content-Security-Policy",
-//         "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data:;");
-//     await next();
-// });
+// Fix 5: Content Security Policy
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["Content-Security-Policy"] =
+        "default-src 'self'; " +
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://rpptest.rajasthan.gov.in https://esignuat.rajasthan.gov.in https://sso.rajasthan.gov.in http://10.70.234.214 http://localhost:8080; " +
+        "style-src 'self' 'unsafe-inline'; " +
+        "img-src 'self' data: blob:; " +
+        "font-src 'self' data:; " +
+        "connect-src 'self' https://rpptest.rajasthan.gov.in https://rajesignapitest.rajasthan.gov.in https://ssotest.rajasthan.gov.in https://sso.rajasthan.gov.in http://10.70.234.214 http://localhost:8080; " +
+        "frame-src https://rpptest.rajasthan.gov.in https://esignuat.rajasthan.gov.in https://sso.rajasthan.gov.in http://10.70.234.214 http://localhost:8080; " +
+        "frame-ancestors 'none'; " +
+        "object-src 'none'; " +
+        "base-uri 'self';";
+    await next();
+});
 
-// app.Use(async (context, next) =>
-// {
-//     var allowedMethods = new[] { "GET", "POST" };
+// Fix 3: Block unnecessary HTTP methods (allow GET, POST, PUT, PATCH, DELETE for API)
+app.Use(async (context, next) =>
+{
+    var blockedMethods = new[] { "TRACE", "TRACK" };
+    if (blockedMethods.Contains(context.Request.Method, StringComparer.OrdinalIgnoreCase))
+    {
+        context.Response.StatusCode = 405;
+        await context.Response.WriteAsync("Method Not Allowed");
+        return;
+    }
 
-//     if (!allowedMethods.Contains(context.Request.Method))
-//     {
-//         context.Response.StatusCode = 405;
-//         await context.Response.WriteAsync("Method Not Allowed");
-//         return;
-//     }
-
-//     await next();
-// });
+    // For OPTIONS preflight requests, let CORS middleware handle them
+    await next();
+});
+// ── End Security Headers ────────────────────────────────────────────────────
 
 // Auto-migrate database on startup
 using (var scope = app.Services.CreateScope())
@@ -404,6 +442,35 @@ IF COL_LENGTH(N'[dbo].[FactoryRegistrations]', 'AssignedToName') IS NULL
 ");*/
     #endregion
     #region
+    // Ensure BoilerCertificateApplications table exists (safety net)
+    try
+    {
+        context.Database.ExecuteSqlRaw(@"
+IF OBJECT_ID(N'[dbo].[BoilerCertificateApplications]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [dbo].[BoilerCertificateApplications](
+        [Id] uniqueidentifier NOT NULL CONSTRAINT [DF_BCA_Id] DEFAULT(NEWID()),
+        [ApplicationId] nvarchar(100) NOT NULL,
+        [CertificateType] nvarchar(50) NOT NULL,
+        [UserId] uniqueidentifier NOT NULL,
+        [DataJson] nvarchar(max) NOT NULL CONSTRAINT [DF_BCA_DataJson] DEFAULT(N'{}'),
+        [Status] nvarchar(20) NOT NULL CONSTRAINT [DF_BCA_Status] DEFAULT(N'Submitted'),
+        [CreatedAt] datetime2 NOT NULL CONSTRAINT [DF_BCA_CreatedAt] DEFAULT(SYSUTCDATETIME()),
+        [UpdatedAt] datetime2 NULL,
+        CONSTRAINT [PK_BoilerCertificateApplications] PRIMARY KEY CLUSTERED ([Id] ASC)
+    )
+    CREATE NONCLUSTERED INDEX [IX_BCA_ApplicationId] ON [dbo].[BoilerCertificateApplications] ([ApplicationId] ASC)
+    CREATE NONCLUSTERED INDEX [IX_BCA_CertificateType] ON [dbo].[BoilerCertificateApplications] ([CertificateType] ASC)
+    CREATE NONCLUSTERED INDEX [IX_BCA_UserId] ON [dbo].[BoilerCertificateApplications] ([UserId] ASC)
+    PRINT N'BoilerCertificateApplications table created successfully'
+END
+");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"BoilerCertificateApplications safety net failed: {ex.Message}");
+    }
+
     // Ensure DocumentTypes columns and BoilerDocumentTypes table (safety net)
     try
     {
@@ -903,7 +970,13 @@ var env = app.Services.GetRequiredService<IWebHostEnvironment>();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "RajFAB API v1");
+        c.DocumentTitle = "RajFAB API Documentation";
+        c.DefaultModelsExpandDepth(-1); // Hide schemas section by default
+        c.DocExpansion(Swashbuckle.AspNetCore.SwaggerUI.DocExpansion.List);
+    });
 }
 
 var webRootPath = env.WebRootPath;
@@ -938,6 +1011,7 @@ foreach (var folder in folders)
 app.UseStaticFiles();
 app.UseSerilogRequestLogging();
 //app.UseHttpsRedirection();
+app.UseRouting();
 app.UseCors("AllowReactApp");
 app.UseExceptionHandler("/error");
 app.UseHsts();

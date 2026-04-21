@@ -638,6 +638,30 @@ namespace RajFabAPI.Services
                 .Include(x => x.Persons)
                 .FirstOrDefaultAsync(x => x.ApplicationId == applicationId);
 
+            // Fallback: match by suffix (e.g. "BR-0005" matches "BR2026/CIFB/0005")
+            if (registration == null && !string.IsNullOrEmpty(applicationId))
+            {
+                // Extract numeric suffix from short form like "BR-0005" -> "0005"
+                var dashIdx = applicationId.LastIndexOf('-');
+                if (dashIdx >= 0 && dashIdx < applicationId.Length - 1)
+                {
+                    var suffix = applicationId[(dashIdx + 1)..];
+                    var prefix = applicationId[..dashIdx];
+                    registration = await _dbcontext.BoilerRegistrations
+                        .Include(x => x.BoilerDetail)
+                        .Include(x => x.Persons)
+                        .FirstOrDefaultAsync(x => x.ApplicationId != null &&
+                            x.ApplicationId.StartsWith(prefix) &&
+                            x.ApplicationId.EndsWith(suffix));
+                }
+
+                // Also try matching by BoilerRegistrationNo
+                registration ??= await _dbcontext.BoilerRegistrations
+                    .Include(x => x.BoilerDetail)
+                    .Include(x => x.Persons)
+                    .FirstOrDefaultAsync(x => x.BoilerRegistrationNo == applicationId);
+            }
+
             if (registration == null)
                 return null;
 

@@ -49,6 +49,9 @@ namespace RajFabAPI.Models
         public string? ApplicationPDFUrl { get; set; }
         public string? ObjectionLetterUrl { get; set; } = string.Empty;
 
+        [StringLength(100)]
+        public string? Place { get; set; }
+
         public DateTime CreatedDate { get; set; } = DateTime.Now;
         public DateTime UpdatedDate { get; set; } = DateTime.Now;
 

@@ -341,7 +341,7 @@ namespace RajFabAPI.Services
                             }
                             else if (applicationData.ModuleName == ApplicationTypeNames.FactoryNonHazardous)
                             {
-                                _logger.LogInformation("Processing Factory Non-Hazardous PDF generation");
+                                _logger.LogInformation("Processing Factory Non Hazardous PDF generation");
 
                                 var filePath = await _nonHazardousFactoryRegistrationService
                                     .GenerateNonHazardousPdfAsync(Guid.Parse(applicationId));
@@ -1127,6 +1127,10 @@ namespace RajFabAPI.Services
                 else if (Module.Name == ApplicationTypeNames.BoilerRegistration)
                 {
                     await _boilerRegistrationService.GenerateBoilerApplicationPdfAsync(applicationId);
+                }
+                else if (Module.Name == ApplicationTypeNames.FactoryNonHazardous)
+                {
+                    await _nonHazardousFactoryRegistrationService.GenerateNonHazardousPdfAsync(Guid.Parse(applicationId));
                 }
 
                 // Use LogContext to automatically enrich all logs with Txn and PRN

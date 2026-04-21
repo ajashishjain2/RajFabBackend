@@ -39,36 +39,36 @@ ADD Version DECIMAL(3,1) NOT NULL
     CONSTRAINT DF_EstablishmentRegistrations_Version DEFAULT (1.0);
 
 
- CREATE TABLE Certificate
+CREATE TABLE Certificate
 (
     Id UNIQUEIDENTIFIER NOT NULL PRIMARY KEY,
-    
+
     RegistrationNumber NVARCHAR(100) NOT NULL,
-    
+
     CertificateVersion INT NOT NULL,
-    
+
     StartDate DATETIME2 NOT NULL,
     EndDate DATETIME2 NOT NULL,
-    
+
     CertificateUrl NVARCHAR(Max) NOT NULL,
-    
+
     IssuedByUserId UNIQUEIDENTIFIER NOT NULL,
     IssuedAt DATETIME2 NOT NULL,
-    
+
     Place NVARCHAR(150) NULL,
     Signature NVARCHAR(250) NULL,
-    
+
     Status NVARCHAR(20) NOT NULL,
-    
+
     ModuleId UNIQUEIDENTIFIER NOT NULL,
-    
+
     Remarks NVARCHAR(500) NULL
 );
 
 
 CREATE TABLE FactoryLicenses
 (
-    Id UNIQUEIDENTIFIER NOT NULL 
+    Id UNIQUEIDENTIFIER NOT NULL
         CONSTRAINT PK_FactoryLicenses PRIMARY KEY
         DEFAULT NEWID(),
 
@@ -76,7 +76,7 @@ CREATE TABLE FactoryLicenses
 
     FactoryRegistrationNumber NVARCHAR(20) NULL,
 
-    NoOfYears INT NOT NULL 
+    NoOfYears INT NOT NULL
         CONSTRAINT DF_FactoryLicenses_NoOfYears DEFAULT 1,
 
     ValidFrom DATETIME2 NOT NULL,
@@ -90,32 +90,33 @@ CREATE TABLE FactoryLicenses
     OccupierSignature NVARCHAR(MAX) NULL,
     AuthorisedSignature NVARCHAR(MAX) NULL,
 
-    CreatedAt DATETIME2 NOT NULL 
+    CreatedAt DATETIME2 NOT NULL
         CONSTRAINT DF_FactoryLicenses_CreatedAt DEFAULT GETDATE(),
 
-    UpdatedAt DATETIME2 NOT NULL 
+    UpdatedAt DATETIME2 NOT NULL
         CONSTRAINT DF_FactoryLicenses_UpdatedAt DEFAULT GETDATE(),
 
-    IsActive BIT NOT NULL 
+    IsActive BIT NOT NULL
         CONSTRAINT DF_FactoryLicenses_IsActive DEFAULT 1,
 
-    Version DECIMAL(3,1) NOT NULL 
+    Version DECIMAL(3,1) NOT NULL
         CONSTRAINT DF_FactoryLicenses_Version DEFAULT 1.0,
 
-    Status NVARCHAR(50) NOT NULL 
+    Status NVARCHAR(50) NOT NULL
         CONSTRAINT DF_FactoryLicenses_Status DEFAULT 'Pending',
 
-    Type NVARCHAR(50) NOT NULL 
+    Type NVARCHAR(50) NOT NULL
         CONSTRAINT DF_FactoryLicenses_Type DEFAULT 'New'
 );
 
 ALTER TABLE EstablishmentRegistrations
 ADD Signature VARCHAR(MAX);
 
-  ALTER TABLE [ApplicationApprovalRequests] ALTER COLUMN [CreatedBy] nvarchar(max) NULL;
-  ALTER TABLE [ApplicationRegistrations] ALTER COLUMN [ApplicationRegistrationNumber] nvarchar(200) NULL;
+ALTER TABLE [ApplicationApprovalRequests] ALTER COLUMN [CreatedBy] nvarchar(max) NULL;
+ALTER TABLE [ApplicationRegistrations] ALTER COLUMN [ApplicationRegistrationNumber] nvarchar(200) NULL;
 
-  CREATE TABLE Appeals (
+CREATE TABLE Appeals
+(
     Id NVARCHAR(36) NOT NULL PRIMARY KEY,
     FactoryRegistrationNumber NVARCHAR(255) NOT NULL,
     DateOfAccident DATETIME NULL,
@@ -139,7 +140,8 @@ ADD Signature VARCHAR(MAX);
     UpdatedAt DATETIME NOT NULL DEFAULT GETDATE()
 );
 
-CREATE TABLE CommencementCessationApplication (
+CREATE TABLE CommencementCessationApplication
+(
     Id UNIQUEIDENTIFIER NOT NULL PRIMARY KEY DEFAULT NEWID(),
     ApplicationType NVARCHAR(50) NOT NULL,
     FactoryRegistrationNumber NVARCHAR(100) NOT NULL,
@@ -155,25 +157,25 @@ CREATE TABLE CommencementCessationApplication (
 );
 
 
- DROP TABLE FactoryMapApprovals
+DROP TABLE FactoryMapApprovals
 CREATE TABLE FactoryMapApprovals
 (
     Id NVARCHAR(50) NOT NULL PRIMARY KEY,
-    
+
     AcknowledgementNumber NVARCHAR(255) NOT NULL,
     PlantParticulars NVARCHAR(200) NOT NULL,
     ProductName NVARCHAR(MAX) NOT NULL,
     ManufacturingProcess NVARCHAR(MAX) NOT NULL,
-    
+
     MaxWorkerMale INT NOT NULL,
     MaxWorkerFemale INT NOT NULL,
-    
+
     Version DECIMAL(3,1) NOT NULL DEFAULT 1.0,
     IsNew BIT NOT NULL DEFAULT 1,
-    
+
     AreaFactoryPremise DECIMAL(18,2) NOT NULL DEFAULT 0,
     NoOfFactoriesIfCommonPremise INT NULL,
-    
+
     PremiseOwnerName NVARCHAR(MAX) NULL,
     PremiseOwnerContactNo NVARCHAR(50) NULL,
     PremiseOwnerAddressPlotNo NVARCHAR(100) NULL,
@@ -182,19 +184,19 @@ CREATE TABLE FactoryMapApprovals
     PremiseOwnerAddressDistrict NVARCHAR(100) NULL,
     PremiseOwnerAddressState NVARCHAR(100) NULL,
     PremiseOwnerAddressPinCode NVARCHAR(20) NULL,
-    
+
     Place NVARCHAR(100) NULL,
     Date DATETIME NULL,
     IsESignCompleted BIT NOT NULL DEFAULT 0,
     ApplicationPDFUrl NVARCHAR(MAX) NULL DEFAULT '',
-    
+
     Status NVARCHAR(20) NOT NULL DEFAULT 'Pending',
     CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
     UpdatedAt DATETIME NOT NULL DEFAULT GETDATE(),
-    
+
     FactoryDetails NVARCHAR(MAX) NOT NULL DEFAULT '',
     OccupierDetails NVARCHAR(MAX) NOT NULL DEFAULT '',
-    
+
 );
 
 ALTER TABLE EstablishmentRegistrations
@@ -205,18 +207,19 @@ ADD IsESignCompleted BIT NOT NULL CONSTRAINT DF_CommencementCessation_IsESignCom
     ApplicationPDFUrl NVARCHAR(MAX) NULL;
 
 
-CREATE TABLE [dbo].[BoilerRegistrations](
-	[Id] [uniqueidentifier] NOT NULL,
-	[FactoryId] [uniqueidentifier] NULL,
-	[ApplicationId] [nvarchar](50) NULL,
-	[Status] [nvarchar](50) NULL,
-	[Type] [nvarchar](50) NULL,
-	[Version] [decimal](5, 2) NULL,
-	[IsActive] [bit] NULL,
-	[CreatedAt] [datetime] NULL,
-	[UpdatedAt] [datetime] NULL,
-	[BoilerRegistrationNo] [nvarchar](100) NULL,
- CONSTRAINT [PK_BoilerRegistrations] PRIMARY KEY CLUSTERED 
+CREATE TABLE [dbo].[BoilerRegistrations]
+(
+    [Id] [uniqueidentifier] NOT NULL,
+    [FactoryId] [uniqueidentifier] NULL,
+    [ApplicationId] [nvarchar](50) NULL,
+    [Status] [nvarchar](50) NULL,
+    [Type] [nvarchar](50) NULL,
+    [Version] [decimal](5, 2) NULL,
+    [IsActive] [bit] NULL,
+    [CreatedAt] [datetime] NULL,
+    [UpdatedAt] [datetime] NULL,
+    [BoilerRegistrationNo] [nvarchar](100) NULL,
+    CONSTRAINT [PK_BoilerRegistrations] PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
@@ -226,21 +229,22 @@ GO
 
 ------------------------------------
 
-CREATE TABLE [dbo].[BoilerRepairModifications](
-	[Id] [uniqueidentifier] NOT NULL,
-	[BoilerRegistrationId] [uniqueidentifier] NOT NULL,
-	[BoilerRegistrationNo] [nvarchar](50) NOT NULL,
-	[PersonDetailId] [uniqueidentifier] NOT NULL,
-	[ApplicationId] [nvarchar](50) NOT NULL,
-	[RenewalApplicationId] [nvarchar](50) NOT NULL,
-	[RepairType] [nvarchar](20) NOT NULL,
-	[AttendantCertificatePath] [nvarchar](500) NULL,
-	[OperationEngineerCertificatePath] [nvarchar](500) NULL,
-	[RepairDocumentPath] [nvarchar](500) NULL,
-	[Status] [nvarchar](20) NOT NULL,
-	[CreatedAt] [datetime] NOT NULL,
-	[UpdatedAt] [datetime] NULL,
-PRIMARY KEY CLUSTERED 
+CREATE TABLE [dbo].[BoilerRepairModifications]
+(
+    [Id] [uniqueidentifier] NOT NULL,
+    [BoilerRegistrationId] [uniqueidentifier] NOT NULL,
+    [BoilerRegistrationNo] [nvarchar](50) NOT NULL,
+    [PersonDetailId] [uniqueidentifier] NOT NULL,
+    [ApplicationId] [nvarchar](50) NOT NULL,
+    [RenewalApplicationId] [nvarchar](50) NOT NULL,
+    [RepairType] [nvarchar](20) NOT NULL,
+    [AttendantCertificatePath] [nvarchar](500) NULL,
+    [OperationEngineerCertificatePath] [nvarchar](500) NULL,
+    [RepairDocumentPath] [nvarchar](500) NULL,
+    [Status] [nvarchar](20) NOT NULL,
+    [CreatedAt] [datetime] NOT NULL,
+    [UpdatedAt] [datetime] NULL,
+    PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
@@ -267,21 +271,22 @@ GO
 -------------------------------------
 
 
-CREATE TABLE [dbo].[BoilerClosures](
-	[Id] [uniqueidentifier] NOT NULL,
-	[BoilerRegistrationId] [uniqueidentifier] NOT NULL,
-	[BoilerRegistrationNo] [nvarchar](50) NOT NULL,
-	[ApplicationId] [nvarchar](50) NOT NULL,
-	[ClosureType] [nvarchar](20) NOT NULL,
-	[ClosureDate] [date] NOT NULL,
-	[ToStateName] [nvarchar](100) NULL,
-	[Reasons] [nvarchar](max) NULL,
-	[Remarks] [nvarchar](max) NULL,
-	[ClosureReportPath] [nvarchar](500) NULL,
-	[Status] [nvarchar](20) NOT NULL,
-	[CreatedAt] [datetime] NOT NULL,
-	[UpdatedAt] [datetime] NULL,
-PRIMARY KEY CLUSTERED 
+CREATE TABLE [dbo].[BoilerClosures]
+(
+    [Id] [uniqueidentifier] NOT NULL,
+    [BoilerRegistrationId] [uniqueidentifier] NOT NULL,
+    [BoilerRegistrationNo] [nvarchar](50) NOT NULL,
+    [ApplicationId] [nvarchar](50) NOT NULL,
+    [ClosureType] [nvarchar](20) NOT NULL,
+    [ClosureDate] [date] NOT NULL,
+    [ToStateName] [nvarchar](100) NULL,
+    [Reasons] [nvarchar](max) NULL,
+    [Remarks] [nvarchar](max) NULL,
+    [ClosureReportPath] [nvarchar](500) NULL,
+    [Status] [nvarchar](20) NOT NULL,
+    [CreatedAt] [datetime] NOT NULL,
+    [UpdatedAt] [datetime] NULL,
+    PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
@@ -296,53 +301,54 @@ ALTER TABLE [dbo].[BoilerClosures] CHECK CONSTRAINT [FK_BoilerClosures_BoilerReg
 GO
 
 
-CREATE TABLE [dbo].[BoilerDetails](
-	[Id] [uniqueidentifier] NOT NULL,
-	[AddressLine1] [nvarchar](300) NULL,
-	[AddressLine2] [nvarchar](300) NULL,
-	[Area] [NVARCHAR](100) NULL,
-	[PinCode] [int] NULL,
-	[Telephone] [nvarchar](20) NULL,
-	[Mobile] [nvarchar](20) NULL,
-	[Email] [nvarchar](200) NULL,
-	[ErectionTypeId] [int] NULL,
-	[MakerNumber] [nvarchar](100) NULL,
-	[YearOfMake] [int] NULL,
-	[HeatingSurfaceArea] [decimal](18, 2) NULL,
-	[EvaporationCapacity] [decimal](18, 2) NULL,
-	[EvaporationUnit] [nvarchar](50) NULL,
-	[IntendedWorkingPressure] [decimal](18, 2) NULL,
-	[PressureUnit] [nvarchar](50) NULL,
-	[BoilerType] [int] NULL,
-	[BoilerCategory] [int] NULL,
-	[Superheater] [bit] NULL,
-	[SuperheaterOutletTemp] [decimal](18, 2) NULL,
-	[Economiser] [bit] NULL,
-	[EconomiserOutletTemp] [decimal](18, 2) NULL,
-	[FurnaceType] [int] NULL,
-	[DrawingsPath] [nvarchar](500) NULL,
-	[SpecificationPath] [nvarchar](500) NULL,
-	[FormI_B_CPath] [nvarchar](500) NULL,
-	[FormI_DPath] [nvarchar](500) NULL,
-	[FormI_EPath] [nvarchar](500) NULL,
-	[FormIV_APath] [nvarchar](500) NULL,
-	[FormV_APath] [nvarchar](500) NULL,
-	[TestCertificatesPath] [nvarchar](500) NULL,
-	[WeldRepairChartsPath] [nvarchar](500) NULL,
-	[PipesCertificatesPath] [nvarchar](500) NULL,
-	[TubesCertificatesPath] [nvarchar](500) NULL,
-	[CastingCertificatePath] [nvarchar](500) NULL,
-	[ForgingCertificatePath] [nvarchar](500) NULL,
-	[HeadersCertificatePath] [nvarchar](500) NULL,
-	[DishedEndsInspectionPath] [nvarchar](500) NULL,
-	[BoilerAttendantCertificatePath] [nvarchar](500) NULL,
-	[BoilerOperationEngineerCertificatePath] [nvarchar](500) NULL,
-	[DistrictId] [uniqueidentifier] NULL,
-	[SubDivisionId] [uniqueidentifier] NULL,
-	[TehsilId] [uniqueidentifier] NULL,
-	[BoilerRegistrationId] [uniqueidentifier] NULL,
-	[RenewalYears] [int] NULL,
-	[ValidUpto] [datetime] NULL
+CREATE TABLE [dbo].[BoilerDetails]
+(
+    [Id] [uniqueidentifier] NOT NULL,
+    [AddressLine1] [nvarchar](300) NULL,
+    [AddressLine2] [nvarchar](300) NULL,
+    [Area] [NVARCHAR](100) NULL,
+    [PinCode] [int] NULL,
+    [Telephone] [nvarchar](20) NULL,
+    [Mobile] [nvarchar](20) NULL,
+    [Email] [nvarchar](200) NULL,
+    [ErectionTypeId] [int] NULL,
+    [MakerNumber] [nvarchar](100) NULL,
+    [YearOfMake] [int] NULL,
+    [HeatingSurfaceArea] [decimal](18, 2) NULL,
+    [EvaporationCapacity] [decimal](18, 2) NULL,
+    [EvaporationUnit] [nvarchar](50) NULL,
+    [IntendedWorkingPressure] [decimal](18, 2) NULL,
+    [PressureUnit] [nvarchar](50) NULL,
+    [BoilerType] [int] NULL,
+    [BoilerCategory] [int] NULL,
+    [Superheater] [bit] NULL,
+    [SuperheaterOutletTemp] [decimal](18, 2) NULL,
+    [Economiser] [bit] NULL,
+    [EconomiserOutletTemp] [decimal](18, 2) NULL,
+    [FurnaceType] [int] NULL,
+    [DrawingsPath] [nvarchar](500) NULL,
+    [SpecificationPath] [nvarchar](500) NULL,
+    [FormI_B_CPath] [nvarchar](500) NULL,
+    [FormI_DPath] [nvarchar](500) NULL,
+    [FormI_EPath] [nvarchar](500) NULL,
+    [FormIV_APath] [nvarchar](500) NULL,
+    [FormV_APath] [nvarchar](500) NULL,
+    [TestCertificatesPath] [nvarchar](500) NULL,
+    [WeldRepairChartsPath] [nvarchar](500) NULL,
+    [PipesCertificatesPath] [nvarchar](500) NULL,
+    [TubesCertificatesPath] [nvarchar](500) NULL,
+    [CastingCertificatePath] [nvarchar](500) NULL,
+    [ForgingCertificatePath] [nvarchar](500) NULL,
+    [HeadersCertificatePath] [nvarchar](500) NULL,
+    [DishedEndsInspectionPath] [nvarchar](500) NULL,
+    [BoilerAttendantCertificatePath] [nvarchar](500) NULL,
+    [BoilerOperationEngineerCertificatePath] [nvarchar](500) NULL,
+    [DistrictId] [uniqueidentifier] NULL,
+    [SubDivisionId] [uniqueidentifier] NULL,
+    [TehsilId] [uniqueidentifier] NULL,
+    [BoilerRegistrationId] [uniqueidentifier] NULL,
+    [RenewalYears] [int] NULL,
+    [ValidUpto] [datetime] NULL
 ) ON [PRIMARY]
 GO
 
@@ -387,42 +393,43 @@ CREATE TABLE SteamPipeLineClosures
 );
 
 
-CREATE TABLE [dbo].[SteamPipeLineApplications](
-	[Id] [uniqueidentifier] NOT NULL,
-	[ApplicationId] [nvarchar](50) NOT NULL,
-	[BoilerApplicationNo] [nvarchar](100) NULL,
-	[ProposedLayoutDescription] [nvarchar](500) NULL,
-	[ConsentLetterProvided] [nvarchar](500) NULL,
-	[SteamPipeLineDrawingNo] [nvarchar](100) NULL,
-	[BoilerMakerRegistrationNo] [nvarchar](100) NULL,
-	[ErectorName] [nvarchar](200) NULL,
-	[FactoryRegistrationNumber] [nvarchar](100) NULL,
-	[Factorydetailjson] [nvarchar](max) NULL,
-	[PipeLengthUpTo100mm] [decimal](18, 2) NULL,
-	[PipeLengthAbove100mm] [decimal](18, 2) NULL,
-	[NoOfDeSuperHeaters] [int] NULL,
-	[NoOfSteamReceivers] [int] NULL,
-	[NoOfFeedHeaters] [int] NULL,
-	[NoOfSeparatelyFiredSuperHeaters] [int] NULL,
-	[FormIIPath] [nvarchar](500) NULL,
-	[FormIIIPath] [nvarchar](500) NULL,
-	[FormIIIAPath] [nvarchar](500) NULL,
-	[FormIIIBPath] [nvarchar](500) NULL,
-	[FormIVPath] [nvarchar](500) NULL,
-	[FormIVAPath] [nvarchar](500) NULL,
-	[DrawingPath] [nvarchar](500) NULL,
-	[SupportingDocumentsPath] [nvarchar](500) NULL,
-	[Status] [nvarchar](50) NOT NULL,
-	[Version] [decimal](5, 2) NOT NULL,
-	[IsActive] [bit] NOT NULL,
-	[Type] [nvarchar](20) NOT NULL,
-	[CreatedAt] [datetime] NOT NULL,
-	[UpdatedAt] [datetime] NOT NULL,
-	[SteamPipeLineRegistrationNo] [nvarchar](20) NOT NULL,
-	[RenewalYears] [int] NULL,
-	[ValidFrom] [datetime] NULL,
-	[ValidUpto] [datetime] NULL,
-PRIMARY KEY CLUSTERED 
+CREATE TABLE [dbo].[SteamPipeLineApplications]
+(
+    [Id] [uniqueidentifier] NOT NULL,
+    [ApplicationId] [nvarchar](50) NOT NULL,
+    [BoilerApplicationNo] [nvarchar](100) NULL,
+    [ProposedLayoutDescription] [nvarchar](500) NULL,
+    [ConsentLetterProvided] [nvarchar](500) NULL,
+    [SteamPipeLineDrawingNo] [nvarchar](100) NULL,
+    [BoilerMakerRegistrationNo] [nvarchar](100) NULL,
+    [ErectorName] [nvarchar](200) NULL,
+    [FactoryRegistrationNumber] [nvarchar](100) NULL,
+    [Factorydetailjson] [nvarchar](max) NULL,
+    [PipeLengthUpTo100mm] [decimal](18, 2) NULL,
+    [PipeLengthAbove100mm] [decimal](18, 2) NULL,
+    [NoOfDeSuperHeaters] [int] NULL,
+    [NoOfSteamReceivers] [int] NULL,
+    [NoOfFeedHeaters] [int] NULL,
+    [NoOfSeparatelyFiredSuperHeaters] [int] NULL,
+    [FormIIPath] [nvarchar](500) NULL,
+    [FormIIIPath] [nvarchar](500) NULL,
+    [FormIIIAPath] [nvarchar](500) NULL,
+    [FormIIIBPath] [nvarchar](500) NULL,
+    [FormIVPath] [nvarchar](500) NULL,
+    [FormIVAPath] [nvarchar](500) NULL,
+    [DrawingPath] [nvarchar](500) NULL,
+    [SupportingDocumentsPath] [nvarchar](500) NULL,
+    [Status] [nvarchar](50) NOT NULL,
+    [Version] [decimal](5, 2) NOT NULL,
+    [IsActive] [bit] NOT NULL,
+    [Type] [nvarchar](20) NOT NULL,
+    [CreatedAt] [datetime] NOT NULL,
+    [UpdatedAt] [datetime] NOT NULL,
+    [SteamPipeLineRegistrationNo] [nvarchar](20) NOT NULL,
+    [RenewalYears] [int] NULL,
+    [ValidFrom] [datetime] NULL,
+    [ValidUpto] [datetime] NULL,
+    PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
@@ -452,18 +459,19 @@ GO
 
 
 
-CREATE TABLE BoilerManufactureRegistrations (
+CREATE TABLE BoilerManufactureRegistrations
+(
     Id UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
     FactoryRegistrationNo NVARCHAR(100) NULL,
     ApplicationId NVARCHAR(100) NULL,
     ManufactureRegistrationNo NVARCHAR(100) NOT NULL,
     BmClassification NVARCHAR(255) NULL,
-    
+
     -- Renewal & Validity
     ValidFrom DATETIME2 NULL,
     ValidUpto DATETIME2 NULL,
     CoveredArea NVARCHAR(500) NULL,
-    
+
     -- JSON blobs for unstructured data
     EstablishmentJson NVARCHAR(MAX) NULL,
     ManufacturingFacilityjson NVARCHAR(MAX) NULL,
@@ -482,7 +490,8 @@ CREATE TABLE BoilerManufactureRegistrations (
 
 
 -- Design Facility Table
-CREATE TABLE DesignFacilities (
+CREATE TABLE DesignFacilities
+(
     Id UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
     BoilerManufactureRegistrationId UNIQUEIDENTIFIER UNIQUE NOT NULL,
     [Description] NVARCHAR(MAX) NULL,
@@ -502,7 +511,8 @@ CREATE TABLE DesignFacilities (
 );
 
 -- Testing Facility Table
-CREATE TABLE TestingFacilities (
+CREATE TABLE TestingFacilities
+(
     Id UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
     BoilerManufactureRegistrationId UNIQUEIDENTIFIER UNIQUE NOT NULL,
     [Description] NVARCHAR(MAX) NULL,
@@ -522,7 +532,8 @@ CREATE TABLE TestingFacilities (
 );
 
 -- R&D Facility Table
-CREATE TABLE RDFacilities (
+CREATE TABLE RDFacilities
+(
     Id UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
     BoilerManufactureRegistrationId UNIQUEIDENTIFIER UNIQUE NOT NULL,
     [Description] NVARCHAR(MAX) NULL,
@@ -551,13 +562,15 @@ IF OBJECT_ID('dbo.NDTPersonnels', 'U') IS NOT NULL
 GO
 
 -- 2. Create the table as NDTPersonnels
-CREATE TABLE NDTPersonnels (
+CREATE TABLE NDTPersonnels
+(
     Id UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
     BoilerManufactureRegistrationId UNIQUEIDENTIFIER NOT NULL,
-    
+
     [Name] NVARCHAR(255) NULL,
     Qualification NVARCHAR(255) NULL,
-    Certificate NVARCHAR(MAX) NULL, -- Stores document path or link
+    Certificate NVARCHAR(MAX) NULL,
+    -- Stores document path or link
 
     -- Logic & Metadata
     IsActive BIT NOT NULL DEFAULT 1,
@@ -574,7 +587,8 @@ IF OBJECT_ID('dbo.QualifiedWelders', 'U') IS NOT NULL
     DROP TABLE dbo.QualifiedWelders;
 GO
 -- Qualified Welders Table
-CREATE TABLE QualifiedWelders (
+CREATE TABLE QualifiedWelders
+(
     Id UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
     BoilerManufactureRegistrationId UNIQUEIDENTIFIER NOT NULL,
     [Name] NVARCHAR(255) NULL,
@@ -595,7 +609,8 @@ IF OBJECT_ID('dbo.TechnicalManpowers', 'U') IS NOT NULL
 GO
 
 -- 2. Create the table as TechnicalManpowers
-CREATE TABLE TechnicalManpowers (
+CREATE TABLE TechnicalManpowers
+(
     Id UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
     BoilerManufactureRegistrationId UNIQUEIDENTIFIER NOT NULL,
 
@@ -621,7 +636,8 @@ GO
 
 
 --  Boiler Repairer Registrations table sql 
-CREATE TABLE BoilerRepairerRegistrations (
+CREATE TABLE BoilerRepairerRegistrations
+(
     Id UNIQUEIDENTIFIER NOT NULL PRIMARY KEY DEFAULT NEWID(),
 
     FactoryRegistrationNo NVARCHAR(100) NULL,
@@ -660,7 +676,8 @@ CREATE TABLE BoilerRepairerRegistrations (
     CreatedAt DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
     UpdatedAt DATETIME2 NOT NULL DEFAULT SYSDATETIME()
 );
-CREATE TABLE BoilerRepairerEngineers (
+CREATE TABLE BoilerRepairerEngineers
+(
     Id UNIQUEIDENTIFIER NOT NULL PRIMARY KEY DEFAULT NEWID(),
 
     BoilerRepairerRegistrationId UNIQUEIDENTIFIER NOT NULL,
@@ -685,7 +702,8 @@ CREATE TABLE BoilerRepairerEngineers (
 CREATE INDEX IX_BoilerRepairerEngineers_RegistrationId
 ON BoilerRepairerEngineers(BoilerRepairerRegistrationId);
 
-CREATE TABLE BoilerRepairerWelders (
+CREATE TABLE BoilerRepairerWelders
+(
     Id UNIQUEIDENTIFIER NOT NULL PRIMARY KEY DEFAULT NEWID(),
 
     BoilerRepairerRegistrationId UNIQUEIDENTIFIER NOT NULL,
@@ -713,10 +731,12 @@ ADD CONSTRAINT CK_Welder_ExperienceYears
 CHECK (ExperienceYears >= 0);
 
 -- steam pipe line table squery
-CREATE TABLE SteamPipeLineApplications (
+CREATE TABLE SteamPipeLineApplications
+(
     Id UNIQUEIDENTIFIER NOT NULL PRIMARY KEY DEFAULT NEWID(),
 
-    ApplicationId NVARCHAR(100) NOT NULL, -- e.g. 2026/47/STPL/41628
+    ApplicationId NVARCHAR(100) NOT NULL,
+    -- e.g. 2026/47/STPL/41628
     BoilerApplicationNo NVARCHAR(100) NULL,
     SteamPipeLineRegistrationNo NVARCHAR(100) NOT NULL,
 
@@ -755,7 +775,8 @@ CREATE TABLE SteamPipeLineApplications (
     Version DECIMAL(5,2) NOT NULL DEFAULT 1.00,
     IsActive BIT NOT NULL DEFAULT 1,
 
-    Type NVARCHAR(50) NOT NULL, -- new / amendment / renew
+    Type NVARCHAR(50) NOT NULL,
+    -- new / amendment / renew
 
     CreatedAt DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
     UpdatedAt DATETIME2 NOT NULL DEFAULT SYSDATETIME()
@@ -810,44 +831,45 @@ ON Certificates (ApplicationId);
 
 ---------   06-03-2026
 
-CREATE TABLE [dbo].[EconomiserRegistrations](
-	[Id] [uniqueidentifier] NOT NULL,
-	[ApplicationId] [nvarchar](50) NOT NULL,
-	[Economiserregistrationno] [nvarchar](100) NULL,
-	[FactoryRegistrationNumber] [nvarchar](100) NULL,
-	[FactoryDetailjson] [nvarchar](max) NULL,
-	[MakersNumber] [nvarchar](100) NULL,
-	[MakersName] [nvarchar](200) NULL,
-	[MakersAddress] [nvarchar](300) NULL,
-	[YearOfMake] [nvarchar](10) NULL,
-	[PressureFrom] [nvarchar](50) NULL,
-	[PressureTo] [nvarchar](50) NULL,
-	[ErectionType] [nvarchar](100) NULL,
-	[OutletTemperature] [nvarchar](50) NULL,
-	[TotalHeatingSurfaceArea] [nvarchar](100) NULL,
-	[NumberOfTubes] [int] NULL,
-	[NumberOfHeaders] [int] NULL,
-	[FormIB] [nvarchar](500) NULL,
-	[FormIC] [nvarchar](500) NULL,
-	[FormIVA] [nvarchar](500) NULL,
-	[FormIVB] [nvarchar](500) NULL,
-	[FormIVC] [nvarchar](500) NULL,
-	[FormIVD] [nvarchar](500) NULL,
-	[FormVA] [nvarchar](500) NULL,
-	[FormXV] [nvarchar](500) NULL,
-	[FormXVI] [nvarchar](500) NULL,
-	[AttendantCertificate] [nvarchar](500) NULL,
-	[EngineerCertificate] [nvarchar](500) NULL,
-	[Drawings] [nvarchar](500) NULL,
-	[CreatedDate] [datetime] NULL,
-	[UpdatedDate] [datetime] NULL,
-	[Type] [nvarchar](20) NOT NULL,
-	[Version] [decimal](5, 2) NOT NULL,
-	[Status] [nvarchar](50) NOT NULL,
-	[IsActive] [bit] NOT NULL,
-	[ValidFrom] [datetime] NULL,
-	[ValidUpto] [datetime] NULL,
-PRIMARY KEY CLUSTERED 
+CREATE TABLE [dbo].[EconomiserRegistrations]
+(
+    [Id] [uniqueidentifier] NOT NULL,
+    [ApplicationId] [nvarchar](50) NOT NULL,
+    [Economiserregistrationno] [nvarchar](100) NULL,
+    [FactoryRegistrationNumber] [nvarchar](100) NULL,
+    [FactoryDetailjson] [nvarchar](max) NULL,
+    [MakersNumber] [nvarchar](100) NULL,
+    [MakersName] [nvarchar](200) NULL,
+    [MakersAddress] [nvarchar](300) NULL,
+    [YearOfMake] [nvarchar](10) NULL,
+    [PressureFrom] [nvarchar](50) NULL,
+    [PressureTo] [nvarchar](50) NULL,
+    [ErectionType] [nvarchar](100) NULL,
+    [OutletTemperature] [nvarchar](50) NULL,
+    [TotalHeatingSurfaceArea] [nvarchar](100) NULL,
+    [NumberOfTubes] [int] NULL,
+    [NumberOfHeaders] [int] NULL,
+    [FormIB] [nvarchar](500) NULL,
+    [FormIC] [nvarchar](500) NULL,
+    [FormIVA] [nvarchar](500) NULL,
+    [FormIVB] [nvarchar](500) NULL,
+    [FormIVC] [nvarchar](500) NULL,
+    [FormIVD] [nvarchar](500) NULL,
+    [FormVA] [nvarchar](500) NULL,
+    [FormXV] [nvarchar](500) NULL,
+    [FormXVI] [nvarchar](500) NULL,
+    [AttendantCertificate] [nvarchar](500) NULL,
+    [EngineerCertificate] [nvarchar](500) NULL,
+    [Drawings] [nvarchar](500) NULL,
+    [CreatedDate] [datetime] NULL,
+    [UpdatedDate] [datetime] NULL,
+    [Type] [nvarchar](20) NOT NULL,
+    [Version] [decimal](5, 2) NOT NULL,
+    [Status] [nvarchar](50) NOT NULL,
+    [IsActive] [bit] NOT NULL,
+    [ValidFrom] [datetime] NULL,
+    [ValidUpto] [datetime] NULL,
+    PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
@@ -873,20 +895,21 @@ ALTER TABLE [dbo].[EconomiserRegistrations] ADD  DEFAULT ((1)) FOR [IsActive]
 GO
 -------------------------------------------------------------------------
 
-CREATE TABLE [dbo].[EconomiserClosures](
-	[Id] [uniqueidentifier] NOT NULL,
-	[ApplicationId] [nvarchar](50) NULL,
-	[EconomiserRegistrationNo] [nvarchar](100) NULL,
-	[ClosureReason] [nvarchar](max) NULL,
-	[ClosureDate] [datetime] NULL,
-	[Remarks] [nvarchar](max) NULL,
-	[DocumentPath] [nvarchar](500) NULL,
-	[Type] [nvarchar](20) NULL,
-	[Status] [nvarchar](20) NULL,
-	[IsActive] [bit] NULL,
-	[CreatedDate] [datetime] NULL,
-	[UpdatedDate] [datetime] NULL,
-PRIMARY KEY CLUSTERED 
+CREATE TABLE [dbo].[EconomiserClosures]
+(
+    [Id] [uniqueidentifier] NOT NULL,
+    [ApplicationId] [nvarchar](50) NULL,
+    [EconomiserRegistrationNo] [nvarchar](100) NULL,
+    [ClosureReason] [nvarchar](max) NULL,
+    [ClosureDate] [datetime] NULL,
+    [Remarks] [nvarchar](max) NULL,
+    [DocumentPath] [nvarchar](500) NULL,
+    [Type] [nvarchar](20) NULL,
+    [Status] [nvarchar](20) NULL,
+    [IsActive] [bit] NULL,
+    [CreatedDate] [datetime] NULL,
+    [UpdatedDate] [datetime] NULL,
+    PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
@@ -908,19 +931,20 @@ GO
 
 
 ---------------------------------------------
-CREATE TABLE [dbo].[WelderApplications](
-	[Id] [uniqueidentifier] NOT NULL,
-	[ApplicationId] [nvarchar](50) NULL,
-	[WelderRegistrationNo] [nvarchar](100) NULL,
-	[Type] [nvarchar](20) NULL,
-	[Version] [decimal](5, 2) NULL,
-	[Status] [nvarchar](50) NULL,
-	[ValidFrom] [datetime] NULL,
-	[ValidUpto] [datetime] NULL,
-	[CreatedDate] [datetime] NULL,
-	[UpdatedDate] [datetime] NULL,
-	[IsActive] [bit] NULL,
-PRIMARY KEY CLUSTERED 
+CREATE TABLE [dbo].[WelderApplications]
+(
+    [Id] [uniqueidentifier] NOT NULL,
+    [ApplicationId] [nvarchar](50) NULL,
+    [WelderRegistrationNo] [nvarchar](100) NULL,
+    [Type] [nvarchar](20) NULL,
+    [Version] [decimal](5, 2) NULL,
+    [Status] [nvarchar](50) NULL,
+    [ValidFrom] [datetime] NULL,
+    [ValidUpto] [datetime] NULL,
+    [CreatedDate] [datetime] NULL,
+    [UpdatedDate] [datetime] NULL,
+    [IsActive] [bit] NULL,
+    PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
@@ -955,43 +979,44 @@ GO
 
 
 
-CREATE TABLE [dbo].[WelderDetails](
-	[Id] [uniqueidentifier] NOT NULL,
-	[WelderApplicationId] [uniqueidentifier] NOT NULL,
-	[Name] [nvarchar](200) NULL,
-	[FatherName] [nvarchar](200) NULL,
-	[DOB] [date] NULL,
-	[IdentificationMark] [nvarchar](200) NULL,
-	[Weight] [nvarchar](20) NULL,
-	[Height] [nvarchar](20) NULL,
-	[AddressLine1] [nvarchar](200) NULL,
-	[AddressLine2] [nvarchar](200) NULL,
-	[District] [nvarchar](100) NULL,
-	[Tehsil] [nvarchar](100) NULL,
-	[Area] [nvarchar](100) NULL,
-	[Pincode] [nvarchar](20) NULL,
-	[Telephone] [nvarchar](20) NULL,
-	[Mobile] [nvarchar](20) NULL,
-	[Email] [nvarchar](50) NULL,
-	[ExperienceYears] [nvarchar](20) NULL,
-	[ExperienceDetails] [nvarchar](max) NULL,
-	[ExperienceCertificate] [nvarchar](500) NULL,
-	[TestType] [nvarchar](100) NULL,
-	[Radiography] [nvarchar](100) NULL,
-	[Materials] [nvarchar](max) NULL,
-	[DateOfTest] [date] NULL,
-	[TypePosition] [nvarchar](100) NULL,
-	[MaterialType] [nvarchar](100) NULL,
-	[MaterialGrouping] [nvarchar](100) NULL,
-	[ProcessOfWelding] [nvarchar](100) NULL,
-	[WeldWithBacking] [nvarchar](100) NULL,
-	[ElectrodeGrouping] [nvarchar](100) NULL,
-	[TestPieceXrayed] [nvarchar](100) NULL,
-	[Photo] [nvarchar](500) NULL,
-	[Thumb] [nvarchar](500) NULL,
-	[WelderSign] [nvarchar](500) NULL,
-	[EmployerSign] [nvarchar](500) NULL,
-PRIMARY KEY CLUSTERED 
+CREATE TABLE [dbo].[WelderDetails]
+(
+    [Id] [uniqueidentifier] NOT NULL,
+    [WelderApplicationId] [uniqueidentifier] NOT NULL,
+    [Name] [nvarchar](200) NULL,
+    [FatherName] [nvarchar](200) NULL,
+    [DOB] [date] NULL,
+    [IdentificationMark] [nvarchar](200) NULL,
+    [Weight] [nvarchar](20) NULL,
+    [Height] [nvarchar](20) NULL,
+    [AddressLine1] [nvarchar](200) NULL,
+    [AddressLine2] [nvarchar](200) NULL,
+    [District] [nvarchar](100) NULL,
+    [Tehsil] [nvarchar](100) NULL,
+    [Area] [nvarchar](100) NULL,
+    [Pincode] [nvarchar](20) NULL,
+    [Telephone] [nvarchar](20) NULL,
+    [Mobile] [nvarchar](20) NULL,
+    [Email] [nvarchar](50) NULL,
+    [ExperienceYears] [nvarchar](20) NULL,
+    [ExperienceDetails] [nvarchar](max) NULL,
+    [ExperienceCertificate] [nvarchar](500) NULL,
+    [TestType] [nvarchar](100) NULL,
+    [Radiography] [nvarchar](100) NULL,
+    [Materials] [nvarchar](max) NULL,
+    [DateOfTest] [date] NULL,
+    [TypePosition] [nvarchar](100) NULL,
+    [MaterialType] [nvarchar](100) NULL,
+    [MaterialGrouping] [nvarchar](100) NULL,
+    [ProcessOfWelding] [nvarchar](100) NULL,
+    [WeldWithBacking] [nvarchar](100) NULL,
+    [ElectrodeGrouping] [nvarchar](100) NULL,
+    [TestPieceXrayed] [nvarchar](100) NULL,
+    [Photo] [nvarchar](500) NULL,
+    [Thumb] [nvarchar](500) NULL,
+    [WelderSign] [nvarchar](500) NULL,
+    [EmployerSign] [nvarchar](500) NULL,
+    PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
@@ -1010,24 +1035,25 @@ ALTER TABLE [dbo].[WelderDetails] CHECK CONSTRAINT [FK_WelderDetails_Application
 GO
 
 
-CREATE TABLE [dbo].[WelderEmployers](
-	[Id] [uniqueidentifier] NOT NULL,
-	[WelderApplicationId] [uniqueidentifier] NOT NULL,
-	[EmployerType] [nvarchar](100) NULL,
-	[EmployerName] [nvarchar](200) NULL,
-	[FirmName] [nvarchar](200) NULL,
-	[AddressLine1] [nvarchar](200) NULL,
-	[AddressLine2] [nvarchar](200) NULL,
-	[District] [nvarchar](100) NULL,
-	[Tehsil] [nvarchar](100) NULL,
-	[Area] [nvarchar](100) NULL,
-	[Pincode] [nvarchar](20) NULL,
-	[Telephone] [nvarchar](20) NULL,
-	[Mobile] [nvarchar](20) NULL,
-	[Email] [nvarchar](50) NULL,
-	[EmployedFrom] [date] NULL,
-	[EmployedTo] [date] NULL,
-PRIMARY KEY CLUSTERED 
+CREATE TABLE [dbo].[WelderEmployers]
+(
+    [Id] [uniqueidentifier] NOT NULL,
+    [WelderApplicationId] [uniqueidentifier] NOT NULL,
+    [EmployerType] [nvarchar](100) NULL,
+    [EmployerName] [nvarchar](200) NULL,
+    [FirmName] [nvarchar](200) NULL,
+    [AddressLine1] [nvarchar](200) NULL,
+    [AddressLine2] [nvarchar](200) NULL,
+    [District] [nvarchar](100) NULL,
+    [Tehsil] [nvarchar](100) NULL,
+    [Area] [nvarchar](100) NULL,
+    [Pincode] [nvarchar](20) NULL,
+    [Telephone] [nvarchar](20) NULL,
+    [Mobile] [nvarchar](20) NULL,
+    [Email] [nvarchar](50) NULL,
+    [EmployedFrom] [date] NULL,
+    [EmployedTo] [date] NULL,
+    PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
@@ -1086,31 +1112,32 @@ DEFAULT ''
 
 ------------- 09-03-2026
 
-CREATE TABLE [dbo].[BoilerDrawingApplications](
-	[Id] [uniqueidentifier] NOT NULL,
-	[ApplicationId] [nvarchar](50) NULL,
-	[BoilerDrawingRegistrationNo] [nvarchar](100) NULL,
-	[FactoryRegistrationNumber] [nvarchar](100) NULL,
-	[FactoryDetailjson] [nvarchar](max) NULL,
-	[MakerNumber] [nvarchar](100) NULL,
-	[MakerNameAndAddress] [nvarchar](300) NULL,
-	[HeatingSurfaceArea] [nvarchar](100) NULL,
-	[EvaporationCapacity] [nvarchar](100) NULL,
-	[IntendedWorkingPressure] [nvarchar](100) NULL,
-	[BoilerType] [nvarchar](100) NULL,
-	[DrawingNo] [nvarchar](100) NULL,
-	[BoilerDrawing] [nvarchar](500) NULL,
-	[FeedPipelineDrawing] [nvarchar](500) NULL,
-	[PressurePartCalculation] [nvarchar](500) NULL,
-	[ValidFrom] [datetime] NULL,
-	[ValidUpto] [datetime] NULL,
-	[Type] [nvarchar](20) NULL,
-	[Version] [decimal](5, 2) NULL,
-	[Status] [nvarchar](50) NULL,
-	[CreatedDate] [datetime] NULL,
-	[UpdatedDate] [datetime] NULL,
-	[IsActive] [bit] NULL,
-PRIMARY KEY CLUSTERED 
+CREATE TABLE [dbo].[BoilerDrawingApplications]
+(
+    [Id] [uniqueidentifier] NOT NULL,
+    [ApplicationId] [nvarchar](50) NULL,
+    [BoilerDrawingRegistrationNo] [nvarchar](100) NULL,
+    [FactoryRegistrationNumber] [nvarchar](100) NULL,
+    [FactoryDetailjson] [nvarchar](max) NULL,
+    [MakerNumber] [nvarchar](100) NULL,
+    [MakerNameAndAddress] [nvarchar](300) NULL,
+    [HeatingSurfaceArea] [nvarchar](100) NULL,
+    [EvaporationCapacity] [nvarchar](100) NULL,
+    [IntendedWorkingPressure] [nvarchar](100) NULL,
+    [BoilerType] [nvarchar](100) NULL,
+    [DrawingNo] [nvarchar](100) NULL,
+    [BoilerDrawing] [nvarchar](500) NULL,
+    [FeedPipelineDrawing] [nvarchar](500) NULL,
+    [PressurePartCalculation] [nvarchar](500) NULL,
+    [ValidFrom] [datetime] NULL,
+    [ValidUpto] [datetime] NULL,
+    [Type] [nvarchar](20) NULL,
+    [Version] [decimal](5, 2) NULL,
+    [Status] [nvarchar](50) NULL,
+    [CreatedDate] [datetime] NULL,
+    [UpdatedDate] [datetime] NULL,
+    [IsActive] [bit] NULL,
+    PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
@@ -1138,20 +1165,21 @@ GO
 
 
 
-CREATE TABLE [dbo].[BoilerDrawingClosures](
-	[Id] [uniqueidentifier] NOT NULL,
-	[ApplicationId] [nvarchar](50) NULL,
-	[BoilerDrawingRegistrationNo] [nvarchar](100) NULL,
-	[ClosureReason] [nvarchar](max) NULL,
-	[ClosureDate] [datetime] NULL,
-	[Remarks] [nvarchar](max) NULL,
-	[DocumentPath] [nvarchar](500) NULL,
-	[Type] [nvarchar](20) NULL,
-	[Status] [nvarchar](50) NULL,
-	[CreatedDate] [datetime] NULL,
-	[UpdatedDate] [datetime] NULL,
-	[IsActive] [bit] NULL,
-PRIMARY KEY CLUSTERED 
+CREATE TABLE [dbo].[BoilerDrawingClosures]
+(
+    [Id] [uniqueidentifier] NOT NULL,
+    [ApplicationId] [nvarchar](50) NULL,
+    [BoilerDrawingRegistrationNo] [nvarchar](100) NULL,
+    [ClosureReason] [nvarchar](max) NULL,
+    [ClosureDate] [datetime] NULL,
+    [Remarks] [nvarchar](max) NULL,
+    [DocumentPath] [nvarchar](500) NULL,
+    [Type] [nvarchar](20) NULL,
+    [Status] [nvarchar](50) NULL,
+    [CreatedDate] [datetime] NULL,
+    [UpdatedDate] [datetime] NULL,
+    [IsActive] [bit] NULL,
+    PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
@@ -1189,7 +1217,8 @@ ADD
 ALTER TABLE UserRoles
 ADD IsInspector BIT NOT NULL DEFAULT 0;
 
-CREATE TABLE InspectorApplicationAssignments (
+CREATE TABLE InspectorApplicationAssignments
+(
     Id UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
 
     ApplicationRegistrationId NVARCHAR(100) NOT NULL,
@@ -1219,7 +1248,8 @@ CREATE INDEX IX_InspectorAssignments_Status
 ON InspectorApplicationAssignments(Status);
 
 
-CREATE TABLE InspectorApplicationInspections (
+CREATE TABLE InspectorApplicationInspections
+(
     Id UNIQUEIDENTIFIER NOT NULL PRIMARY KEY DEFAULT NEWID(),
 
     InspectorApplicationAssignmentId UNIQUEIDENTIFIER NOT NULL,
@@ -1257,8 +1287,10 @@ CREATE TABLE CompetentPersonRegistrations
     ApplicationId NVARCHAR(50) NOT NULL,
     CompetentRegistrationNo NVARCHAR(50) NULL,
 
-    RegistrationType NVARCHAR(20) NOT NULL,   -- Individual / Institution
-    Type NVARCHAR(20) NOT NULL,               -- New / Amend / Renewal
+    RegistrationType NVARCHAR(20) NOT NULL,
+    -- Individual / Institution
+    Type NVARCHAR(20) NOT NULL,
+    -- New / Amend / Renewal
 
     Status NVARCHAR(20) NOT NULL DEFAULT 'Pending',
 
@@ -1361,18 +1393,19 @@ CREATE TABLE CompetantPersonDetails
 );
 
 
-CREATE TABLE [dbo].[CompetentPersonEquipments](
-	[Id] [uniqueidentifier] NOT NULL,
-	[EquipmentRegistrationId] [uniqueidentifier] NOT NULL,
-	[CompetentPersonId] [uniqueidentifier] NOT NULL,
-	[EquipmentType] [nvarchar](200) NULL,
-	[EquipmentName] [nvarchar](200) NULL,
-	[IdentificationNumber] [nvarchar](100) NULL,
-	[CalibrationCertificateNumber] [nvarchar](100) NULL,
-	[DateOfCalibration] [datetime] NULL,
-	[CalibrationValidity] [datetime] NULL,
-	[CalibrationCertificatePath] [nvarchar](300) NULL,
-PRIMARY KEY CLUSTERED 
+CREATE TABLE [dbo].[CompetentPersonEquipments]
+(
+    [Id] [uniqueidentifier] NOT NULL,
+    [EquipmentRegistrationId] [uniqueidentifier] NOT NULL,
+    [CompetentPersonId] [uniqueidentifier] NOT NULL,
+    [EquipmentType] [nvarchar](200) NULL,
+    [EquipmentName] [nvarchar](200) NULL,
+    [IdentificationNumber] [nvarchar](100) NULL,
+    [CalibrationCertificateNumber] [nvarchar](100) NULL,
+    [DateOfCalibration] [datetime] NULL,
+    [CalibrationValidity] [datetime] NULL,
+    [CalibrationCertificatePath] [nvarchar](300) NULL,
+    PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
@@ -1396,20 +1429,21 @@ GO
 ALTER TABLE [dbo].[CompetentPersonEquipments] CHECK CONSTRAINT [FK_EquipmentRegistration]
 GO
 
-CREATE TABLE [dbo].[CompetentEquipmentRegistrations](
-	[Id] [uniqueidentifier] NOT NULL,
-	[ApplicationId] [nvarchar](50) NOT NULL,
-	[CompetentEquipmentRegistrationNo] [nvarchar](50) NULL,
-	[Type] [nvarchar](20) NOT NULL,
-	[Status] [nvarchar](20) NOT NULL,
-	[Version] [decimal](4, 1) NOT NULL,
-	[IsActive] [bit] NOT NULL,
-	[RenewalYears] [int] NULL,
-	[ValidUpto] [datetime] NULL,
-	[CreatedAt] [datetime] NOT NULL,
-	[UpdatedAt] [datetime] NOT NULL,
-	[CompetentRegistrationNo] [nvarchar](50) NULL,
-PRIMARY KEY CLUSTERED 
+CREATE TABLE [dbo].[CompetentEquipmentRegistrations]
+(
+    [Id] [uniqueidentifier] NOT NULL,
+    [ApplicationId] [nvarchar](50) NOT NULL,
+    [CompetentEquipmentRegistrationNo] [nvarchar](50) NULL,
+    [Type] [nvarchar](20) NOT NULL,
+    [Status] [nvarchar](20) NOT NULL,
+    [Version] [decimal](4, 1) NOT NULL,
+    [IsActive] [bit] NOT NULL,
+    [RenewalYears] [int] NULL,
+    [ValidUpto] [datetime] NULL,
+    [CreatedAt] [datetime] NOT NULL,
+    [UpdatedAt] [datetime] NOT NULL,
+    [CompetentRegistrationNo] [nvarchar](50) NULL,
+    PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
@@ -1488,7 +1522,8 @@ ADD
     ChallanNumber NVARCHAR(100) NULL;
 
 
-CREATE TABLE BoilerWorkflowLogs (
+CREATE TABLE BoilerWorkflowLogs
+(
     Id UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
 
     ApplicationId NVARCHAR(100) NOT NULL,
@@ -1517,7 +1552,8 @@ CREATE TABLE BoilerWorkflowLogs (
     CONSTRAINT FK_BoilerWorkflowLogs_ToUser
         FOREIGN KEY (ToUserId) REFERENCES Users(Id)
 );
-CREATE TABLE BoilerApplicationStates (
+CREATE TABLE BoilerApplicationStates
+(
     Id UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
 
     ApplicationId NVARCHAR(100) NOT NULL,
@@ -1549,7 +1585,8 @@ CREATE TABLE BoilerApplicationStates (
     CONSTRAINT FK_BoilerApplicationStates_AssignedInspector
         FOREIGN KEY (AssignedInspectorId) REFERENCES Users(Id)
 );
-CREATE TABLE ChiefInspectionScrutinyRemarks (
+CREATE TABLE ChiefInspectionScrutinyRemarks
+(
     Id UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
 
     RemarkText NVARCHAR(500) NOT NULL,
@@ -1562,7 +1599,8 @@ CREATE TABLE ChiefInspectionScrutinyRemarks (
 
     UpdatedAt DATETIME NOT NULL DEFAULT GETDATE()
 );
-CREATE TABLE InspectionFormSubmissions (
+CREATE TABLE InspectionFormSubmissions
+(
     Id UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
 
     ApplicationId NVARCHAR(100) NOT NULL,
@@ -1590,7 +1628,8 @@ CREATE TABLE InspectionFormSubmissions (
     CONSTRAINT FK_InspectionFormSubmissions_Inspector
         FOREIGN KEY (InspectorId) REFERENCES Users(Id)
 );
-CREATE TABLE InspectionSchedules (
+CREATE TABLE InspectionSchedules
+(
     Id UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
 
     ApplicationId NVARCHAR(100) NOT NULL,
@@ -1619,7 +1658,8 @@ CREATE TABLE InspectionSchedules (
         FOREIGN KEY (InspectorId) REFERENCES Users(Id)
 );
 
-CREATE TABLE InspectionScrutinyWorkflows (
+CREATE TABLE InspectionScrutinyWorkflows
+(
     Id UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
 
     OfficeId UNIQUEIDENTIFIER NOT NULL,
@@ -1638,7 +1678,8 @@ CREATE TABLE InspectionScrutinyWorkflows (
         FOREIGN KEY (OfficeId) REFERENCES Offices(Id)
 );
 
-CREATE TABLE InspectionScrutinyLevels (
+CREATE TABLE InspectionScrutinyLevels
+(
     Id UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
 
     WorkflowId UNIQUEIDENTIFIER NOT NULL,
@@ -1679,15 +1720,16 @@ ADD ApplicationId NVARCHAR(50) NOT NULL DEFAULT '';
 
 ----------------------------------------------------------------
 -- 13.03.2026
-CREATE TABLE [dbo].[SMTCTrainerDetails](
-	[Id] [uniqueidentifier] NOT NULL,
-	[SMTCRegistrationId] [uniqueidentifier] NOT NULL,
-	[TrainerName] [nvarchar](200) NOT NULL,
-	[TotalYearsExperience] [int] NULL,
-	[Mobile] [nvarchar](20) NULL,
-	[PhotoPath] [nvarchar](500) NULL,
-	[DegreeDocumentPath] [nvarchar](500) NULL,
-PRIMARY KEY CLUSTERED 
+CREATE TABLE [dbo].[SMTCTrainerDetails]
+(
+    [Id] [uniqueidentifier] NOT NULL,
+    [SMTCRegistrationId] [uniqueidentifier] NOT NULL,
+    [TrainerName] [nvarchar](200) NOT NULL,
+    [TotalYearsExperience] [int] NULL,
+    [Mobile] [nvarchar](20) NULL,
+    [PhotoPath] [nvarchar](500) NULL,
+    [DegreeDocumentPath] [nvarchar](500) NULL,
+    PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
@@ -1704,15 +1746,16 @@ GO
 ALTER TABLE [dbo].[SMTCTrainerDetails] CHECK CONSTRAINT [FK_SMTCTrainerRegistration]
 GO
 
-CREATE TABLE [dbo].[SMTCTrainerDetails](
-	[Id] [uniqueidentifier] NOT NULL,
-	[SMTCRegistrationId] [uniqueidentifier] NOT NULL,
-	[TrainerName] [nvarchar](200) NOT NULL,
-	[TotalYearsExperience] [int] NULL,
-	[Mobile] [nvarchar](20) NULL,
-	[PhotoPath] [nvarchar](500) NULL,
-	[DegreeDocumentPath] [nvarchar](500) NULL,
-PRIMARY KEY CLUSTERED 
+CREATE TABLE [dbo].[SMTCTrainerDetails]
+(
+    [Id] [uniqueidentifier] NOT NULL,
+    [SMTCRegistrationId] [uniqueidentifier] NOT NULL,
+    [TrainerName] [nvarchar](200) NOT NULL,
+    [TotalYearsExperience] [int] NULL,
+    [Mobile] [nvarchar](20) NULL,
+    [PhotoPath] [nvarchar](500) NULL,
+    [DegreeDocumentPath] [nvarchar](500) NULL,
+    PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
@@ -1729,16 +1772,17 @@ GO
 ALTER TABLE [dbo].[SMTCTrainerDetails] CHECK CONSTRAINT [FK_SMTCTrainerRegistration]
 GO
 
-CREATE TABLE [dbo].[SMTCTrainerEducationDetails](
-	[Id] [uniqueidentifier] NOT NULL,
-	[TrainerId] [uniqueidentifier] NOT NULL,
-	[EducationType] [nvarchar](20) NOT NULL,
-	[Course] [nvarchar](200) NULL,
-	[Degree] [nvarchar](200) NULL,
-	[UniversityCollege] [nvarchar](300) NULL,
-	[PassingYear] [int] NULL,
-	[Specialization] [nvarchar](200) NULL,
-PRIMARY KEY CLUSTERED 
+CREATE TABLE [dbo].[SMTCTrainerEducationDetails]
+(
+    [Id] [uniqueidentifier] NOT NULL,
+    [TrainerId] [uniqueidentifier] NOT NULL,
+    [EducationType] [nvarchar](20) NOT NULL,
+    [Course] [nvarchar](200) NULL,
+    [Degree] [nvarchar](200) NULL,
+    [UniversityCollege] [nvarchar](300) NULL,
+    [PassingYear] [int] NULL,
+    [Specialization] [nvarchar](200) NULL,
+    PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
@@ -1763,19 +1807,20 @@ GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE TABLE [dbo].[DocumentUploads](
-	[Id] [int] IDENTITY(1,1) NOT NULL,
-	[UserId] [uniqueidentifier] NOT NULL,
-	[ModuleId] [uniqueidentifier] NOT NULL,
-	[DocumentType] [nvarchar](100) NOT NULL,
-	[DocumentName] [nvarchar](255) NOT NULL,
-	[DocumentUrl] [nvarchar](500) NOT NULL,
-	[DocumentSize] [bigint] NOT NULL,
-	[CreatedAt] [datetime2](7) NOT NULL,
-	[UpdatedAt] [datetime2](7) NOT NULL,
-	[ModuleDocType] [nvarchar](100) NOT NULL,
-	[Version] [decimal](5, 2) NOT NULL,
-PRIMARY KEY CLUSTERED 
+CREATE TABLE [dbo].[DocumentUploads]
+(
+    [Id] [int] IDENTITY(1,1) NOT NULL,
+    [UserId] [uniqueidentifier] NOT NULL,
+    [ModuleId] [uniqueidentifier] NOT NULL,
+    [DocumentType] [nvarchar](100) NOT NULL,
+    [DocumentName] [nvarchar](255) NOT NULL,
+    [DocumentUrl] [nvarchar](500) NOT NULL,
+    [DocumentSize] [bigint] NOT NULL,
+    [CreatedAt] [datetime2](7) NOT NULL,
+    [UpdatedAt] [datetime2](7) NOT NULL,
+    [ModuleDocType] [nvarchar](100) NOT NULL,
+    [Version] [decimal](5, 2) NOT NULL,
+    PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
@@ -1806,7 +1851,7 @@ ADD OccupierIdProof NVARCHAR(500) NOT NULL DEFAULT '',
 
 ALTER TABLE Certificates
 DROP CONSTRAINT DF_Certificates_Signature;
-    ALTER TABLE Certificates
+ALTER TABLE Certificates
 DROP COLUMN Place, Signature;
 
 ALTER TABLE Certificates
@@ -1815,7 +1860,8 @@ ALTER COLUMN EndDate DATETIME NULL;
 ALTER TABLE EstablishmentRegistrations
 ADD ObjectionLetterUrl NVARCHAR(500) NOT NULL DEFAULT '';
 
-CREATE TABLE ApplicationObjectionLetters (
+CREATE TABLE ApplicationObjectionLetters
+(
     Id INT IDENTITY(1,1) PRIMARY KEY,
 
     ApplicationId NVARCHAR(100) NOT NULL,
@@ -1897,13 +1943,15 @@ ALTER TABLE FactoryMapIntermediateProducts
 
 ALTER TABLE FactoryMapApprovalChemicals
     ADD Unit NVARCHAR(50) NULL;
-    
+
 --------------------------------------------------------------------
 -- 18-03-2026
-CREATE TABLE [dbo].[FactoryMapApprovalFiles] (
+CREATE TABLE [dbo].[FactoryMapApprovalFiles]
+(
     [Id] NVARCHAR(50) NOT NULL PRIMARY KEY,
 
-    [FactoryMapApprovalId] NVARCHAR(50) NOT NULL,  -- Reference to main table
+    [FactoryMapApprovalId] NVARCHAR(50) NOT NULL,
+    -- Reference to main table
 
     LandOwnershipDocumentUrl NVARCHAR(500) NULL,
     ApprovedLandPlanUrl NVARCHAR(500) NULL,
@@ -1921,7 +1969,7 @@ CREATE TABLE [dbo].[FactoryMapApprovalFiles] (
     CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
     UpdatedAt DATETIME NULL,
 
-   
+
 );
 
 --------------- 23-03-26
@@ -1931,8 +1979,8 @@ ADD
     IsPaymentCompleted BIT DEFAULT 0,
     IsESignCompleted BIT DEFAULT 0,
     ApplicationPDFUrl NVARCHAR(500);
-  ----------------------------------------------
-    alter table  SteamPipeLineApplications 
+----------------------------------------------
+alter table  SteamPipeLineApplications 
 ADD     Amount DECIMAL(18,2)
 
 -----------------------
@@ -1940,19 +1988,20 @@ alter table  BoilerRepairerRegistrations
 ADD 
     Amount DECIMAL(18,2)
 
-    ----------------------------------
+----------------------------------
 
-    alter table  EconomiserRegistrations 
+alter table  EconomiserRegistrations 
 ADD 
     Amount DECIMAL(18,2)
 
-    -------------------------------
+-------------------------------
 
-    	ALTER TABLE WelderApplications
+ALTER TABLE WelderApplications
 add  Amount DECIMAL(18,2);
 
 
-CREATE TABLE BoilerDrawingRegistrations (
+CREATE TABLE BoilerDrawingRegistrations
+(
     Id UNIQUEIDENTIFIER PRIMARY KEY,
 
     ApplicationId NVARCHAR(100) NULL,
@@ -1994,7 +2043,8 @@ CREATE TABLE BoilerDrawingRegistrations (
 );
 
 
-CREATE TABLE BoilerDrawingClosures (
+CREATE TABLE BoilerDrawingClosures
+(
     Id UNIQUEIDENTIFIER PRIMARY KEY,
 
     ApplicationId NVARCHAR(100) NULL,
@@ -2016,7 +2066,8 @@ CREATE TABLE BoilerDrawingClosures (
 );
 -------------------------------------- 30-03-2026
 
-CREATE TABLE BoilerCategories (
+CREATE TABLE BoilerCategories
+(
     Id INT IDENTITY(1,1) PRIMARY KEY,
     Name NVARCHAR(200) NOT NULL,
     HeatingSurfaceArea DECIMAL(10,2) NOT NULL,
@@ -2070,35 +2121,37 @@ ADD
     MapApprovalData NVARCHAR(MAX) NULL;
 
 -- boiler fees table 
-CREATE TABLE BoilerFees (
+CREATE TABLE BoilerFees
+(
     Id INT IDENTITY(1,1) PRIMARY KEY,
     MaxHeatingSurfaceArea DECIMAL(10,2) NOT NULL,
     Fees DECIMAL(10,2) NOT NULL
 );
 
-INSERT INTO BoilerFees (MaxHeatingSurfaceArea, Fees)
+INSERT INTO BoilerFees
+    (MaxHeatingSurfaceArea, Fees)
 VALUES
-(10, 1800),
-(30, 2400),
-(50, 2700),
-(70, 3300),
-(90, 3900),
-(110, 4500),
-(200, 5100),
-(400, 5700),
-(600, 6600),
-(800, 7200),
-(1000, 8100),
-(1200, 9600),
-(1400, 10800),
-(1600, 12600),
-(1800, 13500),
-(2000, 15000),
-(2200, 16200),
-(2400, 18000),
-(2600, 18900),
-(2800, 20400),
-(3000, 21600);
+    (10, 1800),
+    (30, 2400),
+    (50, 2700),
+    (70, 3300),
+    (90, 3900),
+    (110, 4500),
+    (200, 5100),
+    (400, 5700),
+    (600, 6600),
+    (800, 7200),
+    (1000, 8100),
+    (1200, 9600),
+    (1400, 10800),
+    (1600, 12600),
+    (1800, 13500),
+    (2000, 15000),
+    (2200, 16200),
+    (2400, 18000),
+    (2600, 18900),
+    (2800, 20400),
+    (3000, 21600);
 ALTER TABLE FactoryLicenses
 DROP COLUMN 
     Place,
@@ -2118,7 +2171,7 @@ ALTER TABLE BoilerRegistrations
 ALTER TABLE FactoryMapApprovals
     DROP COLUMN
         ApplicationId;
-        
+
 ALTER TABLE FactoryMapApprovals
     ADD ApplicationNumber NVARCHAR(50) NOT NULL DEFAULT '';
 
@@ -2135,7 +2188,7 @@ ADD
     ESignPrnNumberOccupier NVARCHAR(50) NULL,
     ESignPrnNumberManager NVARCHAR(50) NULL;
 
-    
+
 ALTER TABLE EstablishmentRegistrations
 DROP COLUMN
     Date,
@@ -2192,7 +2245,8 @@ BEGIN
 END
 
 
-CREATE TABLE NonHazardousFactoryRegistrations (
+CREATE TABLE NonHazardousFactoryRegistrations
+(
     Id UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
 
     FactoryRegistrationNumber NVARCHAR(100) NOT NULL,
@@ -2208,3 +2262,66 @@ CREATE TABLE NonHazardousFactoryRegistrations (
     CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
     UpdatedAt DATETIME NOT NULL DEFAULT GETDATE()
 );
+
+ALTER TABLE FactoryLicenses
+ADD OccupierIdProof NVARCHAR(500) NOT NULL;
+
+ALTER TABLE FactoryLicenses
+ADD PartnershipDeed NVARCHAR(500) NOT NULL;
+
+ALTER TABLE FactoryLicenses
+ADD ManagerIdProof NVARCHAR(500) NOT NULL;
+
+ALTER TABLE FactoryLicenses
+ADD LoadSanctionCopy NVARCHAR(500) NOT NULL;
+
+ALTER TABLE FactoryLicenses
+ADD Form32 NVARCHAR(500) NULL DEFAULT '';
+
+ALTER TABLE FactoryLicenses
+ADD ListOfPartners NVARCHAR(500) NULL DEFAULT '';
+
+ALTER TABLE FactoryLicenses
+    ADD ApplicationNumber NVARCHAR(50) NOT NULL DEFAULT '';
+
+
+USE [RAJFAB-YASH]
+GO
+
+/****** Object:  Table [dbo].[AnnualReturns]    Script Date: 17/04/2026 21:37:47 ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[AnnualReturns]
+(
+    [Id] [nvarchar](450) NOT NULL,
+    [FactoryRegistrationNumber] [nvarchar](255) NOT NULL,
+    [IsActive] [bit] NOT NULL,
+    [FormData] [nvarchar](max) NOT NULL,
+    [Version] [decimal](3, 1) NOT NULL,
+    [CreatedAt] [datetime2](7) NOT NULL,
+    [UpdatedAt] [datetime2](7) NOT NULL,
+    CONSTRAINT [PK_AnnualReturns] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[AnnualReturns] ADD  CONSTRAINT [DF_AnnualReturns_IsActive]  DEFAULT ((1)) FOR [IsActive]
+GO
+
+ALTER TABLE [dbo].[AnnualReturns] ADD  CONSTRAINT [DF_AnnualReturns_FormData]  DEFAULT ('') FOR [FormData]
+GO
+
+ALTER TABLE [dbo].[AnnualReturns] ADD  CONSTRAINT [DF_AnnualReturns_Version]  DEFAULT ((1.0)) FOR [Version]
+GO
+
+ALTER TABLE [dbo].[AnnualReturns] ADD  CONSTRAINT [DF_AnnualReturns_CreatedAt]  DEFAULT (sysdatetime()) FOR [CreatedAt]
+GO
+
+ALTER TABLE [dbo].[AnnualReturns] ADD  CONSTRAINT [DF_AnnualReturns_UpdatedAt]  DEFAULT (sysdatetime()) FOR [UpdatedAt]
+GO

@@ -20,13 +20,11 @@ namespace RajFabAPI.Services
 
         public async Task<IEnumerable<ApplicationWorkFlowResponseDto>> GetAllAsync()
         {
+            var roles = await _context.Roles
+                .Select(r => new { r.Id, r.OfficeId })
+                .ToListAsync();
+
             return await _context.ApplicationWorkFlows
-                .Include(w => w.Office)
-                .Include(w => w.FactoryCategory)
-                .Include(w => w.Module)
-                    .ThenInclude(m => m.Rule)
-                        .ThenInclude(r => r.Act)
-                .Include(w => w.Levels)
                 .Select(w => new ApplicationWorkFlowResponseDto
                 {
                     Id = w.Id,
@@ -50,24 +48,18 @@ namespace RajFabAPI.Services
                     IsActive = w.IsActive,
 
                     Levels = w.Levels
-                        .OrderBy(l => l.LevelNumber)
-                        .Select(l => new ApplicationWorkFlowLevelResponseDto
-                        {
-                            Id = l.Id,
-                            LevelNumber = l.LevelNumber,
-                            RoleId = l.RoleId,
-                            IsActive = l.IsActive,
-                            OfficeId = _context.Roles
-                                .Where(r => r.Id == l.RoleId)
-                                .Select(r => r.OfficeId)
-                                .FirstOrDefault() != w.OfficeId
-                                    ? _context.Roles
-                                        .Where(r => r.Id == l.RoleId)
-                                        .Select(r => r.OfficeId)
-                                        .FirstOrDefault()
-                                    : null
-
-                        }).ToList()
+                    .OrderBy(l => l.LevelNumber)
+                    .Select(l => new ApplicationWorkFlowLevelResponseDto
+                    {
+                        Id = l.Id,
+                        LevelNumber = l.LevelNumber,
+                        RoleId = l.RoleId,
+                        IsActive = l.IsActive,
+                        OfficeId = _context.Roles
+                            .Where(r => r.Id == l.RoleId)
+                            .Select(r => r.OfficeId)
+                            .FirstOrDefault()
+                    }).ToList()
                 })
                 .AsNoTracking()
                 .ToListAsync();

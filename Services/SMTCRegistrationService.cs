@@ -311,6 +311,18 @@ namespace RajFabAPI.Services
                 select e
             ).ToListAsync();
 
+            var applicationHistory = await _dbcontext.ApplicationHistories
+                .AsNoTracking()
+                .Where(h => h.ApplicationId == applicationId)
+                .OrderByDescending(h => h.ActionDate)
+                .ToListAsync();
+
+            var transactionHistory = await _dbcontext.Set<Transaction>()
+                .AsNoTracking()
+                .Where(t => t.ApplicationId == applicationId)
+                .OrderByDescending(t => t.CreatedAt)
+                .ToListAsync();
+
             return new SMTCRegistrationDetailsDto
             {
                 ApplicationId = x.ApplicationId,
@@ -347,7 +359,10 @@ namespace RajFabAPI.Services
                             PassingYear = e.PassingYear,
                             Specialization = e.Specialization
                         }).ToList()
-                }).ToList()
+                }).ToList(),
+
+                ApplicationHistory = applicationHistory,
+                TransactionHistory = transactionHistory
             };
         }
 
