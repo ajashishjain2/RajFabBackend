@@ -37,6 +37,7 @@ namespace RajFabAPI.Constants
             public const string FactoryLicenseRenewal = "Factory License Renewal";
             public const string FactoryCommencementCessation = "Factory Commencement And Cessation";
             public const string Appeal = "Appeal";
+            public const string AnnualReturn = "Annual Return";
             public const string BoilerRegistration = "Boiler Registration";
             public const string BoilerAmendment = "Boiler Amendment";
             public const string BoilerRenewal = "Boiler Renewal";

@@ -306,6 +306,7 @@ namespace RajFabAPI.Services
 
             return new CompetentRegistrationDetailsDto
             {
+                Id = reg.Id,
                 ApplicationId = reg.ApplicationId,
                 CompetentRegistrationNo = reg.CompetentRegistrationNo,
 

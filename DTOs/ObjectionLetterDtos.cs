@@ -98,6 +98,15 @@ namespace RajFabAPI.DTOs
         public ManagerChangeGetResponseDto ManagerChangeData { get; set; }
     }
 
+    public class AnnualReturnObjectionLetterDto
+    {
+        public string? Objections { get; set; }
+        public string? SignatoryName { get; set; }
+        public string? SignatoryDesignation { get; set; }
+        public string? SignatoryLocation { get; set; }
+        public AnnualReturnResponseDto AnnualReturnData { get; set; }
+    }
+
     public class BoilerObjectionLetterDto
     {
         public string? ApplicationId { get; set; }
