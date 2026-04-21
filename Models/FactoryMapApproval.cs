@@ -200,6 +200,15 @@ namespace RajFabAPI.Models
         [StringLength(50)]
         public string? Unit { get; set; }
 
+        [StringLength(500)]
+        public string? Remarks { get; set; }
+
+        [StringLength(100)]
+        public string? StorageMethod { get; set; }
+
+        [StringLength(100)]
+        public string? CASNumber { get; set; }
+
         public DateTime CreatedAt { get; set; } = DateTime.Now;
     }
 
@@ -216,6 +225,12 @@ namespace RajFabAPI.Models
 
         [StringLength(50)]
         public string? Unit { get; set; }
+
+        [StringLength(500)]
+        public string? ProcessStage { get; set; }
+
+        [StringLength(500)]
+        public string? Remarks { get; set; }
 
         
         public DateTime CreatedAt { get; set; } = DateTime.Now;

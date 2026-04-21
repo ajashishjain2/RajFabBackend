@@ -151,6 +151,20 @@ namespace RajFabAPI.Services
                 };
 
                 _dbcontext.CompetentPersonRegistrations.Add(registration);
+
+                _dbcontext.ApplicationHistories.Add(new ApplicationHistory
+                {
+                    ApplicationId = registration.ApplicationId,
+                    ApplicationType = "Competent Person Registration",
+                    Action = "Application Submitted",
+                    PreviousStatus = null,
+                    NewStatus = "Pending",
+                    Comments = $"Competent Person {type} application submitted",
+                    ActionBy = userId.ToString(),
+                    ActionByName = "Applicant",
+                    ActionDate = DateTime.Now
+                });
+
                 await _dbcontext.SaveChangesAsync();
 
                
@@ -278,6 +292,18 @@ namespace RajFabAPI.Services
                 .Where(x => x.RegistrationId == reg.Id)
                 .ToListAsync();
 
+            var applicationHistory = await _dbcontext.ApplicationHistories
+                .AsNoTracking()
+                .Where(h => h.ApplicationId == applicationId)
+                .OrderByDescending(h => h.ActionDate)
+                .ToListAsync();
+
+            var transactionHistory = await _dbcontext.Set<Transaction>()
+                .AsNoTracking()
+                .Where(t => t.ApplicationId == applicationId)
+                .OrderByDescending(t => t.CreatedAt)
+                .ToListAsync();
+
             return new CompetentRegistrationDetailsDto
             {
                 ApplicationId = reg.ApplicationId,
@@ -348,7 +374,10 @@ namespace RajFabAPI.Services
                     PhotoPath = p.PhotoPath,
                     SignPath = p.SignPath,
                     AttachmentPath = p.AttachmentPath
-                }).ToList()
+                }).ToList(),
+
+                ApplicationHistory = applicationHistory,
+                TransactionHistory = transactionHistory
             };
         }
 

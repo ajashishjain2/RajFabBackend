@@ -65,6 +65,7 @@ namespace RajFabAPI.Constants
             public const string BoilerComponentFitting = "Boiler Component Fitting";
             public const string BoilerManufactureDrawing = "Boiler Manufacture Drawing";
             public const string CompetentPersonEquipment = "Competent Person Equipment Registration";
+            public const string CompetentPersonRegistration = "Competent Person Registration";
         }
 
         public static class BoilerApplicationType

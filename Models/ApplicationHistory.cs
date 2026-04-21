@@ -14,5 +14,7 @@ namespace RajFabAPI.Models
         public string? ForwardedTo { get; set; }
         public string? ForwardedToName { get; set; }
         public DateTime ActionDate { get; set; } = DateTime.Now;
+        public string? ESignPrnNumber { get; set; }
+        public bool IsESignCompleted { get; set; } = false;
     }
 }

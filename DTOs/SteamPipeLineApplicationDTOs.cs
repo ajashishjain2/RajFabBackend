@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using RajFabAPI.Models;
 
 namespace RajFabAPI.DTOs
 {
@@ -93,7 +94,8 @@ namespace RajFabAPI.DTOs
         public string Status { get; set; } = string.Empty;
         public bool IsActive { get; set; }
 
-    
+        public List<ApplicationHistory> ApplicationHistory { get; set; } = new();
+        public List<Transaction> TransactionHistory { get; set; } = new();
     }
     public class CreateSteamPipeLineCloseDto
     {

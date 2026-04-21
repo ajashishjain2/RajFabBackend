@@ -63,7 +63,31 @@ builder.Services.AddControllers(options =>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "RajFAB API",
+        Version = "v1",
+        Description = "Rajasthan Factories and Boilers Department - Complete API for Factory Registration, Licensing, Boiler Management, Inspections, and more.",
+        Contact = new OpenApiContact
+        {
+            Name = "RajFAB Support",
+            Email = "support@rajfab.gov.in"
+        }
+    });
+
     options.OperationFilter<FileUploadOperationFilter>();
+
+    // Group endpoints by controller tags
+    options.TagActionsBy(api =>
+    {
+        if (api.GroupName != null) return new[] { api.GroupName };
+        if (api.ActionDescriptor is Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor controllerActionDescriptor)
+        {
+            return new[] { controllerActionDescriptor.ControllerName };
+        }
+        return new[] { "Other" };
+    });
+    options.DocInclusionPredicate((name, api) => true);
 
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
@@ -946,7 +970,13 @@ var env = app.Services.GetRequiredService<IWebHostEnvironment>();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "RajFAB API v1");
+        c.DocumentTitle = "RajFAB API Documentation";
+        c.DefaultModelsExpandDepth(-1); // Hide schemas section by default
+        c.DocExpansion(Swashbuckle.AspNetCore.SwaggerUI.DocExpansion.List);
+    });
 }
 
 var webRootPath = env.WebRootPath;

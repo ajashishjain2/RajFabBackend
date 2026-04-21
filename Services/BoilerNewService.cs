@@ -175,6 +175,22 @@ namespace RajFabAPI.Services
             };
 
             _context.RegisteredBoilerNews.Add(entity);
+
+            // ?? Add ApplicationHistory tracking
+            var history = new ApplicationHistory
+            {
+                ApplicationId = entity.Id.ToString(),
+                ApplicationType = $"Boiler {type}",
+                Action = "Application Submitted",
+                PreviousStatus = null,
+                NewStatus = "Pending",
+                Comments = $"Boiler {type} application submitted",
+                ActionBy = userId.ToString(),
+                ActionByName = "Applicant",
+                ActionDate = DateTime.Now
+            };
+            _context.ApplicationHistories.Add(history);
+
             await _context.SaveChangesAsync();
 
             return entity.Id;
@@ -230,6 +246,21 @@ namespace RajFabAPI.Services
             // ?? Audit only
             entity.UpdatedAt = DateTime.Now;
 
+            // ?? Add ApplicationHistory for update
+            var history = new ApplicationHistory
+            {
+                ApplicationId = entity.Id.ToString(),
+                ApplicationType = $"Boiler {entity.Type}",
+                Action = "Application Updated",
+                PreviousStatus = entity.Status,
+                NewStatus = entity.Status,
+                Comments = $"Boiler {entity.Type} application updated by applicant",
+                ActionBy = userId.ToString(),
+                ActionByName = "Applicant",
+                ActionDate = DateTime.Now
+            };
+            _context.ApplicationHistories.Add(history);
+
             await _context.SaveChangesAsync();
 
             return new RegisteredBoilerResponseDto
@@ -281,59 +312,81 @@ namespace RajFabAPI.Services
 
         public async Task<RegisteredBoilerResponseDto?> GetByIdAsync(Guid id)
         {
-            return await _context.RegisteredBoilerNews
+            var boiler = await _context.RegisteredBoilerNews
                 .AsNoTracking()
-                .Where(boiler => boiler.Id == id)
-                .Select(boiler => new RegisteredBoilerResponseDto
-                {
+                .FirstOrDefaultAsync(b => b.Id == id);
 
+            if (boiler == null)
+                return null;
 
-                    // ?? Factory Info
-                    FactoryName = boiler.FactoryName,
-                    FactoryRegistrationNumber = boiler.FactoryRegistrationNumber,
-                    BoilerRegistrationNo = boiler.BoilerRegistrationNo,
+            var appIdStr = boiler.ApplicationId?.ToString() ?? boiler.Id.ToString();
 
-                    OwnerName = boiler.OwnerName,
-                    ErectionType = boiler.ErectionType,
+            var applicationHistory = await _context.ApplicationHistories
+                .AsNoTracking()
+                .Where(x => x.ApplicationId == appIdStr)
+                .OrderByDescending(x => x.ActionDate)
+                .ToListAsync();
 
-                    // ?? Location
-                    DivisionId = boiler.DivisionId,
-                    DistrictId = boiler.DistrictId,
-                    AreaId = boiler.AreaId,
+            var transactionHistory = await _context.Set<Transaction>()
+                .AsNoTracking()
+                .Where(t => t.ApplicationId == appIdStr)
+                .OrderByDescending(t => t.CreatedAt)
+                .ToListAsync();
 
-                    // ?? Address
-                    AddressLine1 = boiler.AddressLine1,
-                    AddressLine2 = boiler.AddressLine2,
-                    Email = boiler.Email,
-                    Pincode = boiler.Pincode,
-                    MobileNo = boiler.MobileNo,
+            return new RegisteredBoilerResponseDto
+            {
+                Id = boiler.Id,
+                UserId = boiler.UserId ?? Guid.Empty,
 
-                    // ?? Boiler Technical
-                    MakerNo = boiler.MakerNo,
-                    MakerName = boiler.MakerName,
-                    MakerAddress = boiler.MakerAddress,
+                // ?? Factory Info
+                FactoryName = boiler.FactoryName,
+                FactoryRegistrationNumber = boiler.FactoryRegistrationNumber,
+                BoilerRegistrationNo = boiler.BoilerRegistrationNo,
 
-                    YearOfMake = boiler.YearOfMake,
-                    HeatingSurfaceArea = boiler.HeatingSurfaceArea,
-                    EvaporationCapacity = boiler.EvaporationCapacity,
-                    IntendedWorkingPressure = boiler.IntendedWorkingPressure,
+                OwnerName = boiler.OwnerName,
+                ErectionType = boiler.ErectionType,
 
-                    BoilerType = boiler.BoilerType,
-                    Type = boiler.Type,
+                // ?? Location
+                DivisionId = boiler.DivisionId,
+                DistrictId = boiler.DistrictId,
+                AreaId = boiler.AreaId,
 
-                    // ?? Repair / Modification (IMPORTANT)
-                    RepairModificationName = boiler.RepairModificationName,
-                    RepairModificationAddress = boiler.RepairModificationAddress,
-                    RepairModificationType = boiler.RepairModificationType,
+                // ?? Address
+                AddressLine1 = boiler.AddressLine1,
+                AddressLine2 = boiler.AddressLine2,
+                Email = boiler.Email,
+                Pincode = boiler.Pincode,
+                MobileNo = boiler.MobileNo,
 
-                    // ?? Application & Audit
-                    ApplicationId = boiler.ApplicationId,
-                    Status = boiler.Status,
-                    Version = boiler.Version,
-                    IsActive = boiler.IsActive,
-                    CreatedAt = boiler.CreatedAt
-                })
-                .FirstOrDefaultAsync();
+                // ?? Boiler Technical
+                MakerNo = boiler.MakerNo,
+                MakerName = boiler.MakerName,
+                MakerAddress = boiler.MakerAddress,
+
+                YearOfMake = boiler.YearOfMake,
+                HeatingSurfaceArea = boiler.HeatingSurfaceArea,
+                EvaporationCapacity = boiler.EvaporationCapacity,
+                IntendedWorkingPressure = boiler.IntendedWorkingPressure,
+
+                BoilerType = boiler.BoilerType,
+                Type = boiler.Type,
+
+                // ?? Repair / Modification
+                RepairModificationName = boiler.RepairModificationName,
+                RepairModificationAddress = boiler.RepairModificationAddress,
+                RepairModificationType = boiler.RepairModificationType,
+
+                // ?? Application & Audit
+                ApplicationId = boiler.ApplicationId,
+                Status = boiler.Status,
+                Version = boiler.Version,
+                IsActive = boiler.IsActive,
+                CreatedAt = boiler.CreatedAt,
+
+                // ?? History
+                ApplicationHistory = applicationHistory,
+                TransactionHistory = transactionHistory
+            };
         }
 
 

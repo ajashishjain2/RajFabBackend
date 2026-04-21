@@ -26,6 +26,9 @@ namespace RajFabAPI.Models
         
         [StringLength(100)]
         public string? StorageMethod { get; set; }
+
+        [StringLength(50)]
+        public string? MaxStorageQuantity { get; set; }
         
         [StringLength(500)]
         public string? Remarks { get; set; }

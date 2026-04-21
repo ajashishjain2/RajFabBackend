@@ -13,7 +13,6 @@ namespace RajFabAPI.Models.BoilerModels
         public string? FactoryRegistrationNo { get; set; }
         public string? ApplicationId { get; set; }
         public string ManufactureRegistrationNo { get; set; } = null!;
-        public string ?BmClassification { get; set; }
         // 🔥 RENEWAL TRACKING
         public DateTime? ValidFrom { get; set; }
         public DateTime? ValidUpto { get; set; }
@@ -47,6 +46,8 @@ namespace RajFabAPI.Models.BoilerModels
         public ICollection<QualifiedWelder> QualifiedWelders { get; set; } = new List<QualifiedWelder>();
         public ICollection<TechnicalManpower> TechnicalManpowers { get; set; } = new List<TechnicalManpower>();
 
+        [MaxLength(255)]
+        public string? BmClassification { get; set; }
     }
 
 }
