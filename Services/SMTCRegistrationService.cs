@@ -379,8 +379,20 @@ namespace RajFabAPI.Services
             if (latest == null)
                 return null;
 
-            if (!latest.Status.Equals("Approved", StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(latest.Status, "Approved", StringComparison.OrdinalIgnoreCase))
                 return null;
+
+            var transactionHistory = await _dbcontext.Set<Transaction>()
+                .AsNoTracking()
+                .Where(t => t.ApplicationId == latest.ApplicationId)
+                .OrderByDescending(t => t.CreatedAt)
+                .ToListAsync();
+
+            var applicationHistory = await _dbcontext.ApplicationHistories
+                .AsNoTracking()
+                .Where(h => h.ApplicationId == latest.ApplicationId)
+                .OrderByDescending(h => h.ActionDate)
+                .ToListAsync();
 
             var trainers = await _dbcontext.SMTCTrainerDetails
                 .Where(t => t.SMTCRegistrationId == latest.Id)
@@ -432,7 +444,9 @@ namespace RajFabAPI.Services
                             PassingYear = e.PassingYear,
                             Specialization = e.Specialization
                         }).ToList()
-                }).ToList()
+                }).ToList(),
+                ApplicationHistory = applicationHistory,
+                TransactionHistory = transactionHistory
             };
         }
 
@@ -443,8 +457,24 @@ namespace RajFabAPI.Services
                 .ToListAsync();
 
             var trainers = await _dbcontext.SMTCTrainerDetails.ToListAsync();
-
             var education = await _dbcontext.SMTCTrainerEducationDetails.ToListAsync();
+
+            var appIds = records.Select(r => r.ApplicationId).Where(id => !string.IsNullOrEmpty(id)).ToList();
+
+            var transactions = appIds.Any()
+                ? await _dbcontext.Set<Transaction>().AsNoTracking()
+                    .Where(t => appIds.Contains(t.ApplicationId))
+                    .OrderByDescending(t => t.CreatedAt).ToListAsync()
+                : new List<Transaction>();
+
+            var histories = appIds.Any()
+                ? await _dbcontext.ApplicationHistories.AsNoTracking()
+                    .Where(h => appIds.Contains(h.ApplicationId))
+                    .OrderByDescending(h => h.ActionDate).ToListAsync()
+                : new List<ApplicationHistory>();
+
+            var txnLookup = transactions.ToLookup(t => t.ApplicationId);
+            var histLookup = histories.ToLookup(h => h.ApplicationId);
 
             var result = new List<SMTCRegistrationDetailsDto>();
 
@@ -490,7 +520,9 @@ namespace RajFabAPI.Services
                                 PassingYear = e.PassingYear,
                                 Specialization = e.Specialization
                             }).ToList()
-                    }).ToList()
+                    }).ToList(),
+                    ApplicationHistory = !string.IsNullOrEmpty(x.ApplicationId) ? histLookup[x.ApplicationId].ToList() : new(),
+                    TransactionHistory = !string.IsNullOrEmpty(x.ApplicationId) ? txnLookup[x.ApplicationId].ToList() : new()
                 });
             }
 

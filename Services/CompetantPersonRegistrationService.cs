@@ -394,8 +394,20 @@ namespace RajFabAPI.Services
             if (latest == null)
                 return null;
 
-            if (!latest.Status.Equals("Approved", StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(latest.Status, "Approved", StringComparison.OrdinalIgnoreCase))
                 return null;
+
+            var transactionHistory = await _dbcontext.Set<Transaction>()
+                .AsNoTracking()
+                .Where(t => t.ApplicationId == latest.ApplicationId)
+                .OrderByDescending(t => t.CreatedAt)
+                .ToListAsync();
+
+            var applicationHistory = await _dbcontext.ApplicationHistories
+                .AsNoTracking()
+                .Where(h => h.ApplicationId == latest.ApplicationId)
+                .OrderByDescending(h => h.ActionDate)
+                .ToListAsync();
 
             var establishment = await _dbcontext.CompetantEstablishmentDetails
                 .FirstOrDefaultAsync(x => x.RegistrationId == latest.Id);
@@ -478,7 +490,9 @@ namespace RajFabAPI.Services
                     PhotoPath = p.PhotoPath,
                     SignPath = p.SignPath,
                     AttachmentPath = p.AttachmentPath
-                }).ToList()
+                }).ToList(),
+                ApplicationHistory = applicationHistory,
+                TransactionHistory = transactionHistory
             };
         }
 
@@ -489,19 +503,39 @@ namespace RajFabAPI.Services
                 .OrderByDescending(x => x.CreatedAt)
                 .ToListAsync();
 
+            var appIds = records.Select(r => r.ApplicationId).Where(id => !string.IsNullOrEmpty(id)).ToList();
+
+            var transactions = appIds.Any()
+                ? await _dbcontext.Set<Transaction>().AsNoTracking()
+                    .Where(t => appIds.Contains(t.ApplicationId))
+                    .OrderByDescending(t => t.CreatedAt).ToListAsync()
+                : new List<Transaction>();
+
+            var histories = appIds.Any()
+                ? await _dbcontext.ApplicationHistories.AsNoTracking()
+                    .Where(h => appIds.Contains(h.ApplicationId))
+                    .OrderByDescending(h => h.ActionDate).ToListAsync()
+                : new List<ApplicationHistory>();
+
+            var txnLookup = transactions.ToLookup(t => t.ApplicationId);
+            var histLookup = histories.ToLookup(h => h.ApplicationId);
+
+            // Pre-load child tables for all records
+            var allRegIds = records.Select(r => r.Id).ToList();
+            var allEstablishments = await _dbcontext.CompetantEstablishmentDetails
+                .Where(x => allRegIds.Contains(x.RegistrationId)).ToListAsync();
+            var allOccupiers = await _dbcontext.CompetantOccupierDetails
+                .Where(x => allRegIds.Contains(x.RegistrationId)).ToListAsync();
+            var allPersons = await _dbcontext.CompetantPersonDetails
+                .Where(x => allRegIds.Contains(x.RegistrationId)).ToListAsync();
+
             var result = new List<CompetentRegistrationDetailsDto>();
 
             foreach (var reg in records)
             {
-                var establishment = await _dbcontext.CompetantEstablishmentDetails
-                    .FirstOrDefaultAsync(x => x.RegistrationId == reg.Id);
-
-                var occupier = await _dbcontext.CompetantOccupierDetails
-                    .FirstOrDefaultAsync(x => x.RegistrationId == reg.Id);
-
-                var persons = await _dbcontext.CompetantPersonDetails
-                    .Where(x => x.RegistrationId == reg.Id)
-                    .ToListAsync();
+                var establishment = allEstablishments.FirstOrDefault(x => x.RegistrationId == reg.Id);
+                var occupier = allOccupiers.FirstOrDefault(x => x.RegistrationId == reg.Id);
+                var persons = allPersons.Where(x => x.RegistrationId == reg.Id).ToList();
 
                 result.Add(new CompetentRegistrationDetailsDto
                 {
@@ -574,7 +608,9 @@ namespace RajFabAPI.Services
                         PhotoPath = p.PhotoPath,
                         SignPath = p.SignPath,
                         AttachmentPath = p.AttachmentPath
-                    }).ToList()
+                    }).ToList(),
+                    ApplicationHistory = !string.IsNullOrEmpty(reg.ApplicationId) ? histLookup[reg.ApplicationId].ToList() : new(),
+                    TransactionHistory = !string.IsNullOrEmpty(reg.ApplicationId) ? txnLookup[reg.ApplicationId].ToList() : new()
                 });
             }
 

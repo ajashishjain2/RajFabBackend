@@ -486,6 +486,23 @@ namespace RajFabAPI.Services
                 .OrderByDescending(x => x.Version)
                 .ToListAsync();
 
+            var appIds = list.Select(r => r.ApplicationId).Where(id => !string.IsNullOrEmpty(id)).ToList();
+
+            var transactions = appIds.Any()
+                ? await _dbcontext.Set<Transaction>().AsNoTracking()
+                    .Where(t => appIds.Contains(t.ApplicationId))
+                    .OrderByDescending(t => t.CreatedAt).ToListAsync()
+                : new List<Transaction>();
+
+            var histories = appIds.Any()
+                ? await _dbcontext.ApplicationHistories.AsNoTracking()
+                    .Where(h => appIds.Contains(h.ApplicationId))
+                    .OrderByDescending(h => h.ActionDate).ToListAsync()
+                : new List<ApplicationHistory>();
+
+            var txnLookup = transactions.ToLookup(t => t.ApplicationId);
+            var histLookup = histories.ToLookup(h => h.ApplicationId);
+
             return list.Select(x => new SteamPipeLineFullResponseDto
             {
                 ApplicationId = x.ApplicationId,
@@ -525,7 +542,9 @@ namespace RajFabAPI.Services
                 Type = x.Type,
                 Version = x.Version,
                 Status = x.Status,
-                IsActive = x.IsActive
+                IsActive = x.IsActive,
+                ApplicationHistory = !string.IsNullOrEmpty(x.ApplicationId) ? histLookup[x.ApplicationId].ToList() : new(),
+                TransactionHistory = !string.IsNullOrEmpty(x.ApplicationId) ? txnLookup[x.ApplicationId].ToList() : new()
             }).ToList();
         }
 
@@ -540,8 +559,20 @@ namespace RajFabAPI.Services
                 return null;
 
             // Only return if latest version is Approved
-            if (!latest.Status.Equals("Approved", StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(latest.Status, "Approved", StringComparison.OrdinalIgnoreCase))
                 return null;
+
+            var transactionHistory = await _dbcontext.Set<Transaction>()
+                .AsNoTracking()
+                .Where(t => t.ApplicationId == latest.ApplicationId)
+                .OrderByDescending(t => t.CreatedAt)
+                .ToListAsync();
+
+            var applicationHistory = await _dbcontext.ApplicationHistories
+                .AsNoTracking()
+                .Where(h => h.ApplicationId == latest.ApplicationId)
+                .OrderByDescending(h => h.ActionDate)
+                .ToListAsync();
 
             return new SteamPipeLineFullResponseDto
             {
@@ -582,7 +613,9 @@ namespace RajFabAPI.Services
                 Type = latest.Type,
                 Version = latest.Version,
                 Status = latest.Status,
-                IsActive = latest.IsActive
+                IsActive = latest.IsActive,
+                ApplicationHistory = applicationHistory,
+                TransactionHistory = transactionHistory
             };
         }
 

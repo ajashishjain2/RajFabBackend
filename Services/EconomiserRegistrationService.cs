@@ -577,8 +577,20 @@ namespace RajFabAPI.Services
             if (latest == null)
                 return null;
 
-            if (!latest.Status.Equals("Approved", StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(latest.Status, "Approved", StringComparison.OrdinalIgnoreCase))
                 return null;
+
+            var transactionHistory = await _dbcontext.Set<Transaction>()
+                .AsNoTracking()
+                .Where(t => t.ApplicationId == latest.ApplicationId)
+                .OrderByDescending(t => t.CreatedAt)
+                .ToListAsync();
+
+            var applicationHistory = await _dbcontext.ApplicationHistories
+                .AsNoTracking()
+                .Where(h => h.ApplicationId == latest.ApplicationId)
+                .OrderByDescending(h => h.ActionDate)
+                .ToListAsync();
 
             return new EconomiserDetailsDto
             {
@@ -618,7 +630,9 @@ namespace RajFabAPI.Services
 
                 Type = latest.Type,
                 Version = latest.Version,
-                Status = latest.Status
+                Status = latest.Status,
+                ApplicationHistory = applicationHistory,
+                TransactionHistory = transactionHistory
             };
         }
 
@@ -627,6 +641,23 @@ namespace RajFabAPI.Services
             var records = await _dbcontext.EconomiserRegistrations
                 .OrderByDescending(x => x.CreatedDate)
                 .ToListAsync();
+
+            var appIds = records.Select(r => r.ApplicationId).Where(id => !string.IsNullOrEmpty(id)).ToList();
+
+            var transactions = appIds.Any()
+                ? await _dbcontext.Set<Transaction>().AsNoTracking()
+                    .Where(t => appIds.Contains(t.ApplicationId))
+                    .OrderByDescending(t => t.CreatedAt).ToListAsync()
+                : new List<Transaction>();
+
+            var histories = appIds.Any()
+                ? await _dbcontext.ApplicationHistories.AsNoTracking()
+                    .Where(h => appIds.Contains(h.ApplicationId))
+                    .OrderByDescending(h => h.ActionDate).ToListAsync()
+                : new List<ApplicationHistory>();
+
+            var txnLookup = transactions.ToLookup(t => t.ApplicationId);
+            var histLookup = histories.ToLookup(h => h.ApplicationId);
 
             return records.Select(record => new EconomiserDetailsDto
             {
@@ -666,7 +697,9 @@ namespace RajFabAPI.Services
 
                 Type = record.Type,
                 Version = record.Version,
-                Status = record.Status
+                Status = record.Status,
+                ApplicationHistory = !string.IsNullOrEmpty(record.ApplicationId) ? histLookup[record.ApplicationId].ToList() : new(),
+                TransactionHistory = !string.IsNullOrEmpty(record.ApplicationId) ? txnLookup[record.ApplicationId].ToList() : new()
             }).ToList();
         }
 
