@@ -91,6 +91,7 @@ namespace RajFabAPI.DTOs
         public string? ApplicationPDFUrl { get; set; }
         public string? ObjectionLetterUrl { get; set; }
         public string? CertificateUrl { get; set; }
+        public List<ApplicationHistory> ApplicationHistory { get; set; } = new();
         public List<Transaction> TransactionHistory { get; set; } = new();
 
         public List<BoilerRepairerEngineerDto>? Engineers { get; set; }
@@ -99,7 +100,7 @@ namespace RajFabAPI.DTOs
 
     public class BoilerRepairerResponseDto
     {
-  
+
 
         public string ApplicationId { get; set; } = string.Empty;
         public string RepairerRegistrationNo { get; set; } = string.Empty;
@@ -137,6 +138,7 @@ namespace RajFabAPI.DTOs
         public string? ApplicationPDFUrl { get; set; }
         public string? ObjectionLetterUrl { get; set; }
         public string? CertificateUrl { get; set; }
+        public List<ApplicationHistory> ApplicationHistory { get; set; } = new();
         public List<Transaction> TransactionHistory { get; set; } = new();
     }
 

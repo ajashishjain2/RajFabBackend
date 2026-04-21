@@ -757,7 +757,7 @@ namespace RajFabAPI.Services
 
 
 
-        private BoilerManufactureDetailsDto MapToDto(BoilerManufactureRegistration x, string? objectionLetterUrl = null, string? certificateUrl = null, List<Transaction>? transactionHistory = null)
+        private BoilerManufactureDetailsDto MapToDto(BoilerManufactureRegistration x, string? objectionLetterUrl = null, string? certificateUrl = null, List<Transaction>? transactionHistory = null, List<ApplicationHistory>? applicationHistory = null)
         {
             return new BoilerManufactureDetailsDto
             {
@@ -776,6 +776,7 @@ namespace RajFabAPI.Services
                 ObjectionLetterUrl = objectionLetterUrl,
                 CertificateUrl = certificateUrl,
                 TransactionHistory = transactionHistory ?? new(),
+                ApplicationHistory = applicationHistory ?? new(),
 
                 EstablishmentJson = x.EstablishmentJson,
                 ManufacturingFacilityjson = x.ManufacturingFacilityjson,
@@ -910,10 +911,22 @@ namespace RajFabAPI.Services
                 return null;
 
             // ?? Only return if absolute latest is Approved
-            if (!latest.Status.Equals("Approved", StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(latest.Status, "Approved", StringComparison.OrdinalIgnoreCase))
                 return null;
 
-            return MapToDto(latest);
+            var transactionHistory = await _dbcontext.Set<Transaction>()
+                .AsNoTracking()
+                .Where(t => t.ApplicationId == latest.ApplicationId)
+                .OrderByDescending(t => t.CreatedAt)
+                .ToListAsync();
+
+            var applicationHistory = await _dbcontext.ApplicationHistories
+                .AsNoTracking()
+                .Where(h => h.ApplicationId == latest.ApplicationId)
+                .OrderByDescending(h => h.ActionDate)
+                .ToListAsync();
+
+            return MapToDto(latest, null, null, transactionHistory, applicationHistory);
         }
 
 
@@ -931,7 +944,29 @@ namespace RajFabAPI.Services
                 .Include(x => x.TechnicalManpowers)
                 .ToListAsync();
 
-            return records.Select(r => MapToDto(r)).ToList();
+            var appIds = records.Select(r => r.ApplicationId).Where(id => !string.IsNullOrEmpty(id)).ToList();
+
+            var transactions = appIds.Any()
+                ? await _dbcontext.Set<Transaction>().AsNoTracking()
+                    .Where(t => appIds.Contains(t.ApplicationId))
+                    .OrderByDescending(t => t.CreatedAt).ToListAsync()
+                : new List<Transaction>();
+
+            var histories = appIds.Any()
+                ? await _dbcontext.ApplicationHistories.AsNoTracking()
+                    .Where(h => appIds.Contains(h.ApplicationId))
+                    .OrderByDescending(h => h.ActionDate).ToListAsync()
+                : new List<ApplicationHistory>();
+
+            var txnLookup = transactions.ToLookup(t => t.ApplicationId);
+            var histLookup = histories.ToLookup(h => h.ApplicationId);
+
+            return records.Select(r => MapToDto(
+                r,
+                null, null,
+                !string.IsNullOrEmpty(r.ApplicationId) ? txnLookup[r.ApplicationId].ToList() : new(),
+                !string.IsNullOrEmpty(r.ApplicationId) ? histLookup[r.ApplicationId].ToList() : new()
+            )).ToList();
         }
 
 

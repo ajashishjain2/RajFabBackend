@@ -2325,3 +2325,10 @@ GO
 
 ALTER TABLE [dbo].[AnnualReturns] ADD  CONSTRAINT [DF_AnnualReturns_UpdatedAt]  DEFAULT (sysdatetime()) FOR [UpdatedAt]
 GO
+
+ALTER TABLE AnnualReturns
+ADD 
+    ApplicationNumber NVARCHAR(50) NOT NULL DEFAULT '',
+    ApplicationPDFUrl NVARCHAR(500) NOT NULL DEFAULT '',
+    ObjectionLetterUrl NVARCHAR(500) NOT NULL DEFAULT '',
+    Status NVARCHAR(20) NOT NULL DEFAULT 'Pending';

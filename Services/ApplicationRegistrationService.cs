@@ -298,6 +298,34 @@ namespace RajFabAPI.Services
                         IsESignCompletedManager = appRegistration.IsESignCompletedManager,
                     });
                 }
+                else if (appRegistration.ApplicationTypeName == ApplicationTypeNames.AnnualReturn)
+                {
+                    var annualReturn = _db.AnnualReturns.FirstOrDefault(x => x.Id == appRegistration.ApplicationId);
+                    var options = new JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true
+                    };
+
+                    var estReg = _db.EstablishmentRegistrations
+                        .FirstOrDefault(x => x.RegistrationNumber == annualReturn.FactoryRegistrationNumber.ToString());
+                    var estDetails = _db.EstablishmentDetails
+                        .FirstOrDefault(x => x.Id == estReg.EstablishmentDetailId);
+
+                    if (annualReturn != null)
+                    {
+                        applicationUserDashboardDtos.Add(new ApplicationUserDashboardDto
+                        {
+                            ApplicationRegistrationId = appRegistration.Id,
+                            ApplicationType = appRegistration.ApplicationTypeName,
+                            Status = annualReturn.Status,
+                            CreatedDate = appRegistration.CreatedDate,
+                            ApplicationNumber = annualReturn.ApplicationNumber,
+                            ApplicationId = appRegistration.ApplicationId,
+                            ApplicationTitle = estDetails?.EstablishmentName ?? "Annual Return",
+                            IsESignCompletedOccupier = appRegistration.IsESignCompletedOccupier,
+                        });
+                    }
+                }
                 else if (appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerRegistration)
                 {
                     var boilerReg = await _db.Set<BoilerRegistration>()
@@ -359,7 +387,7 @@ namespace RajFabAPI.Services
                 {
                     if (!Guid.TryParse(appRegistration.ApplicationId, out var nonHazId))
                         continue;
-                    
+
                     var nonHazardousFactoryData = _db.NonHazardousFactoryRegistrations
                         .FirstOrDefault(x => x.Id == nonHazId);
 
@@ -645,6 +673,32 @@ namespace RajFabAPI.Services
                         ApplicationNumber = cert.ApplicationId,
                         ApplicationTitle = cert.CertificateType ?? appRegistration.ApplicationTypeName,
                         IsESignCompletedOccupier = appRegistration.IsESignCompletedOccupier,
+                    });
+                }
+                else if (appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerRepair || appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerModification)
+                {
+                    var boilerModification = await _db.Set<BoilerRepairModification>()
+                       .FirstOrDefaultAsync(x => x.ApplicationId == appRegistration.ApplicationId);
+                    if (boilerModification == null)
+                        continue;
+
+                    var latestStatus = await _db.Transactions
+                        .Where(x => x.ApplicationId == appRegistration.ApplicationId)
+                        .OrderByDescending(x => x.Id)
+                        .Select(x => x.Status)
+                        .FirstOrDefaultAsync();
+
+                    applicationUserDashboardDtos.Add(new ApplicationUserDashboardDto
+                    {
+                        ApplicationRegistrationId = appRegistration.Id,
+                        ApplicationType = appRegistration.ApplicationTypeName,
+                        Status = boilerModification.Status,
+                        CreatedDate = appRegistration.CreatedDate,
+                        ApplicationId = appRegistration.ApplicationId,
+                        ApplicationTitle = boilerModification.BoilerRegistrationNo ?? "Boiler Registration",
+                        // IsPaymentCompleted = boilerModification.IsPaymentCompleted,
+                        IsESignCompletedOccupier = appRegistration.IsESignCompletedOccupier,
+                        IsPaymentPending = latestStatus == "PENDING"
                     });
                 }
             }
@@ -969,12 +1023,6 @@ namespace RajFabAPI.Services
                             return false;
                         }
 
-                        if (!Guid.TryParse(establishmentDetail.SubDivisionId, out Guid parsedSubDiv))
-                        {
-                            _logger.LogWarning("Invalid SubDivisionId: {SubDivisionId}", establishmentDetail.SubDivisionId);
-                            return false;
-                        }
-
                         var factoryData = await (
                                 from reg in _db.Set<EstablishmentRegistration>().AsNoTracking()
                                 join map in _db.Set<EstablishmentEntityMapping>().AsNoTracking()
@@ -991,7 +1039,8 @@ namespace RajFabAPI.Services
                                 select new
                                 {
                                     f.ManufacturingType,
-                                    f.NumberOfWorker
+                                    f.NumberOfWorker,
+                                    f.SubDivisionId
                                 }
                             )
                             .FirstOrDefaultAsync();
@@ -999,6 +1048,12 @@ namespace RajFabAPI.Services
                         if (factoryData == null)
                         {
                             _logger.LogWarning("Factory Data not found for Factory License ApplicationId: {ApplicationId}", appReg.ApplicationId);
+                            return false;
+                        }
+
+                         if (!Guid.TryParse(factoryData.SubDivisionId, out Guid parsedSubDiv))
+                        {
+                            _logger.LogWarning("Invalid SubDivisionId: {SubDivision}", factoryData.SubDivisionId);
                             return false;
                         }
 
@@ -1057,12 +1112,6 @@ namespace RajFabAPI.Services
                             return false;
                         }
 
-                        if (!Guid.TryParse(establishmentDetail.SubDivisionId, out Guid parsedSubDiv))
-                        {
-                            _logger.LogWarning("Invalid SubDivisionId for ManagerChange: {SubDivisionId}", establishmentDetail.SubDivisionId);
-                            return false;
-                        }
-
                         var factoryData = await (
                                 from reg in _db.Set<EstablishmentRegistration>().AsNoTracking()
                                 join map in _db.Set<EstablishmentEntityMapping>().AsNoTracking()
@@ -1079,7 +1128,8 @@ namespace RajFabAPI.Services
                                 select new
                                 {
                                     f.ManufacturingType,
-                                    f.NumberOfWorker
+                                    f.NumberOfWorker,
+                                    f.SubDivisionId
                                 }
                             )
                             .FirstOrDefaultAsync();
@@ -1087,6 +1137,12 @@ namespace RajFabAPI.Services
                         if (factoryData == null)
                         {
                             _logger.LogWarning("Factory Data not found for ManagerChange ApplicationId: {ApplicationId}", appReg.ApplicationId);
+                            return false;
+                        }
+
+                         if (!Guid.TryParse(factoryData.SubDivisionId, out Guid parsedSubDiv))
+                        {
+                            _logger.LogWarning("Invalid SubDivisionId: {SubDivision}", factoryData.SubDivisionId);
                             return false;
                         }
 
@@ -1134,16 +1190,41 @@ namespace RajFabAPI.Services
                             return false;
                         }
 
-                        if (!Guid.TryParse(establishmentDetail.SubDivisionId, out Guid parsedSubDiv))
+                        var factoryData = await (
+                                from reg in _db.Set<EstablishmentRegistration>().AsNoTracking()
+                                join map in _db.Set<EstablishmentEntityMapping>().AsNoTracking()
+                                    on reg.EstablishmentRegistrationId equals map.EstablishmentRegistrationId
+                                join f in _db.Set<FactoryDetail>().AsNoTracking()
+                                    on map.EntityId equals f.Id
+
+                                where reg.RegistrationNumber == comReg.FactoryRegistrationNumber.ToString()
+                                    && reg.Status == ApplicationStatus.Approved
+                                    && map.EntityType == "Factory"
+
+                                orderby reg.Version descending
+
+                                select new
+                                {
+                                    f.ManufacturingType,
+                                    f.NumberOfWorker,
+                                    f.SubDivisionId
+                                }
+                            )
+                            .FirstOrDefaultAsync();
+
+                        if (factoryData == null)
                         {
-                            _logger.LogWarning("Invalid SubDivisionId: {SubDivisionId}", establishmentDetail.SubDivisionId);
+                            _logger.LogWarning("Factory Data not found for ManagerChange ApplicationId: {ApplicationId}", appReg.ApplicationId);
                             return false;
                         }
 
-                        totalWorkers =
-                           (establishmentDetail?.TotalNumberOfEmployee ?? 0) +
-                           (establishmentDetail?.TotalNumberOfContractEmployee ?? 0) +
-                           (establishmentDetail?.TotalNumberOfInterstateWorker ?? 0);
+                         if (!Guid.TryParse(factoryData.SubDivisionId, out Guid parsedSubDiv))
+                        {
+                            _logger.LogWarning("Invalid SubDivisionId: {SubDivision}", factoryData.SubDivisionId);
+                            return false;
+                        }
+
+                        totalWorkers = factoryData.NumberOfWorker ?? 0;
 
                         factoryTypeId = establishmentDetail.FactoryTypeId;
                         subDivisionId = parsedSubDiv;
@@ -1172,7 +1253,7 @@ namespace RajFabAPI.Services
                             return false;
                         }
 
-                        totalWorkers = (nhReg.ApplicationDetails.FactoryDetails.NumberOfWorker ?? 0);
+                        totalWorkers = nhReg.ApplicationDetails.FactoryDetails.NumberOfWorker ?? 0;
                         factoryTypeId = nhReg.ApplicationDetails.FactoryDetails.FactoryTypeId;
                         subDivisionId = nhReg.ApplicationDetails.FactoryDetails.SubDivisionId;
 
@@ -1187,6 +1268,88 @@ namespace RajFabAPI.Services
                         applicationUrl = nhReg.ApplicationDetails.ApplicationPDFUrl;
 
                         _logger.LogInformation("NonHazardous ESign completed for ApplicationId: {ApplicationId}", appReg.ApplicationId);
+                    }
+                    else if (module.Name == ApplicationTypeNames.AnnualReturn)
+                    {
+                        _logger.LogInformation("Processing AnnualReturn workflow for ApplicationId: {ApplicationId}", appReg.ApplicationId);
+
+                        var arReg = await _db.Set<AnnualReturn>()
+                            .FirstOrDefaultAsync(x => x.Id == appReg.ApplicationId);
+
+                        if (arReg == null)
+                        {
+                            _logger.LogWarning("AnnualReturn record not found for ApplicationId: {ApplicationId}", appReg.ApplicationId);
+                            return false;
+                        }
+
+                        _logger.LogInformation("Fetching EstablishmentDetailId using RegistrationNumber: {RegNo}", arReg.FactoryRegistrationNumber);
+
+                        
+                        var EstablishmentDetailId = await _db.Set<EstablishmentRegistration>()
+                            .Where(m => m.RegistrationNumber == arReg.FactoryRegistrationNumber)
+                            .Select(m => m.EstablishmentDetailId)
+                            .FirstOrDefaultAsync();
+
+                        var establishmentDetail = await _db.Set<EstablishmentDetail>()
+                            .FirstOrDefaultAsync(m => m.Id == EstablishmentDetailId);
+
+                        if (establishmentDetail == null)
+                        {
+                            _logger.LogWarning("EstablishmentDetail not found for Id: {Id}", EstablishmentDetailId);
+                            return false;
+                        }
+
+                        var factoryData = await (
+                                from reg in _db.Set<EstablishmentRegistration>().AsNoTracking()
+                                join map in _db.Set<EstablishmentEntityMapping>().AsNoTracking()
+                                    on reg.EstablishmentRegistrationId equals map.EstablishmentRegistrationId
+                                join f in _db.Set<FactoryDetail>().AsNoTracking()
+                                    on map.EntityId equals f.Id
+
+                                where reg.RegistrationNumber == arReg.FactoryRegistrationNumber.ToString()
+                                    && reg.Status == ApplicationStatus.Approved
+                                    && map.EntityType == "Factory"
+
+                                orderby reg.Version descending
+
+                                select new
+                                {
+                                    f.ManufacturingType,
+                                    f.NumberOfWorker,
+                                    f.SubDivisionId
+                                }
+                            )
+                            .FirstOrDefaultAsync();
+
+                        if (factoryData == null)
+                        {
+                            _logger.LogWarning("Factory Data not found for ManagerChange ApplicationId: {ApplicationId}", appReg.ApplicationId);
+                            return false;
+                        }
+
+                         if (!Guid.TryParse(factoryData.SubDivisionId, out Guid parsedSubDiv))
+                        {
+                            _logger.LogWarning("Invalid SubDivisionId: {SubDivision}", factoryData.SubDivisionId);
+                            return false;
+                        }
+
+                        totalWorkers = factoryData.NumberOfWorker ?? 0;
+
+                        // factoryTypeId = establishmentDetail.FactoryTypeId;
+                        factoryTypeId = Guid.Parse("C3AE3BD6-E45D-4D61-A09C-25365A7EA099");
+                        subDivisionId = parsedSubDiv;
+
+                        _logger.LogInformation(
+                            "AnnualReturn Workers calculated: {Workers}, FactoryTypeId: {FactoryTypeId}, SubDivisionId: {SubDivisionId}",
+                            totalWorkers,
+                            factoryTypeId,
+                            subDivisionId
+                        );
+
+                        arReg.UpdatedAt = DateTime.Now;
+                        applicationUrl = arReg.ApplicationPDFUrl;
+
+                        _logger.LogInformation("AnnualReturn ESign completed for ApplicationId: {ApplicationId}", appReg.ApplicationId);
                     }
                     else if (module.Name == ApplicationTypeNames.Appeal)
                     {
@@ -1243,7 +1406,8 @@ namespace RajFabAPI.Services
                         applicationUrl = appealReg.ApplicationPDFUrl;
 
                         _logger.LogInformation("Appeal ESign completed for ApplicationId: {ApplicationId}", appReg.ApplicationId);
-                    } else if (module.Name == ApplicationTypeNames.BoilerRegistration ||
+                    }
+                    else if (module.Name == ApplicationTypeNames.BoilerRegistration ||
                          module.Name == ApplicationTypeNames.BoilerAmendment ||
                         module.Name == ApplicationTypeNames.BoilerRenewal)
                     {
@@ -1281,6 +1445,11 @@ namespace RajFabAPI.Services
                         applicationUrl = boilerReg.ApplicationPDFUrl;
 
                         _logger.LogInformation("BoilerRegistration ESign completed for ApplicationId: {ApplicationId}", appReg.ApplicationId);
+                    }
+                    else
+                    {
+                        totalWorkers = 100;
+                        factoryTypeId = Guid.Parse("C3AE3BD6-E45D-4D61-A09C-25365A7EA099");
                     }
 
                     // Mark eSign completion on the central ApplicationRegistration record

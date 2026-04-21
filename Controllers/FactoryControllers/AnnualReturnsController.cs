@@ -14,10 +14,16 @@ namespace RajFabAPI.Controllers.FactoryControllers
     public class AnnualReturnsController : ControllerBase
     {
         private readonly IAnnualReturnService _annualReturnService;
+        private readonly ILogger<FactoryMapApprovalsController> _logger;
+        private readonly IESignService _eSignService;
 
-        public AnnualReturnsController(IAnnualReturnService annualReturnService)
+
+        public AnnualReturnsController(IAnnualReturnService annualReturnService, ILogger<FactoryMapApprovalsController> logger,
+            IESignService eSignService)
         {
             _annualReturnService = annualReturnService;
+             _eSignService = eSignService;
+            _logger = logger;
         }
 
         /// <summary>
@@ -105,20 +111,27 @@ namespace RajFabAPI.Controllers.FactoryControllers
         [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(ApiResponseDto<AnnualReturnDto>))]
         [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ApiResponseDto<AnnualReturnDto>))]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        public async Task<ActionResult<ApiResponseDto<AnnualReturnDto>>> CreateAnnualReturn([FromBody] CreateAnnualReturnRequest request)
+        public async Task<ActionResult<ApiResponseDto<string>>> CreateAnnualReturn([FromBody] CreateAnnualReturnRequest request)
         {
             if (!ModelState.IsValid)
             {
                 return BadRequest(ModelState);
             }
 
-            var result = await _annualReturnService.CreateAnnualReturnAsync(request);
-            if (!result.Success)
-            {
-                return BadRequest(result);
-            }
+            var applicationId = await _annualReturnService.CreateAnnualReturnAsync(request);
 
-            return CreatedAtAction(nameof(GetAnnualReturnById), new { id = result.Data!.Id }, result);
+            if (applicationId == null)
+                {
+                    _logger.LogError("[POST] CreateApplication — service returned null applicationId");
+                    throw new Exception("Application not created");
+                }
+
+                _logger.LogInformation("[POST] CreateApplication — created, applicationId: {AppId}", applicationId);
+
+                var html = await _eSignService.GenerateESignHtmlAsync(applicationId);
+                _logger.LogInformation("[POST] CreateApplication — e-sign HTML generated, applicationId: {AppId}", applicationId);
+
+                return CreatedAtAction(null, new { html }, new { html });
         }
 
         /// <summary>
@@ -183,6 +196,49 @@ namespace RajFabAPI.Controllers.FactoryControllers
             }
 
             return Ok(result);
+        }
+
+        [Authorize]
+        [HttpPost("{id}/generateAnnualReturnCertificate")]
+        public async Task<IActionResult> GenerateAnnualReturnCertificate(
+            [FromBody] AnnualReturnCertificateRequestDto dto, string id)
+        {
+            var userId = User.FindFirst("userId")?.Value;
+            var userIdGuid = Guid.TryParse(userId, out var parsedGuid) ? parsedGuid : Guid.Empty;
+
+            _logger.LogInformation(
+                "[POST] GenerateAnnualReturnCertificate — id: {Id}, userId: {UserId}",
+                id, userIdGuid);
+
+            try
+            {
+                var certificateId = await _annualReturnService.GenerateCertificateAsync(dto, userIdGuid, id);
+
+                _logger.LogInformation(
+                    "[POST] GenerateAnnualReturnCertificate — success, certificateId: {CertId}, id: {Id}",
+                    certificateId, id);
+
+                return Ok(new ApiResponseDto<AnnualReturnDocumentDto>
+                {
+                    Success = true,
+                    Message = "Annual Return Certificate Generated successfully"
+                });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                _logger.LogWarning(ex,
+                    "[POST] GenerateAnnualReturnCertificate — not found, id: {Id}", id);
+
+                return NotFound(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex,
+                    "[POST] GenerateAnnualReturnCertificate — unhandled exception, id: {Id}, userId: {UserId}",
+                    id, userIdGuid);
+
+                return StatusCode(500, "An error occurred while generating the annual return certificate.");
+            }
         }
     }
 }
