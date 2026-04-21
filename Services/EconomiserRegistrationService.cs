@@ -510,6 +510,12 @@ namespace RajFabAPI.Services
                 .OrderByDescending(t => t.CreatedAt)
                 .ToListAsync();
 
+            var applicationHistory = await _dbcontext.ApplicationHistories
+                .AsNoTracking()
+                .Where(h => h.ApplicationId == applicationId)
+                .OrderByDescending(h => h.ActionDate)
+                .ToListAsync();
+
             return new EconomiserDetailsDto
             {
                 ApplicationId = record.ApplicationId,
@@ -553,6 +559,7 @@ namespace RajFabAPI.Services
                 ApplicationPDFUrl = record.ApplicationPDFUrl,
                 ObjectionLetterUrl = objectionLetter?.FileUrl,
                 CertificateUrl = certificate?.CertificateUrl,
+                ApplicationHistory = applicationHistory,
                 TransactionHistory = transactionHistory
             };
         }

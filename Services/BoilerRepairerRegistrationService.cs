@@ -531,6 +531,12 @@ namespace RajFabAPI.Services
                 .OrderByDescending(t => t.CreatedAt)
                 .ToListAsync();
 
+            var applicationHistory = await _dbcontext.ApplicationHistories
+                .AsNoTracking()
+                .Where(h => h.ApplicationId == applicationId)
+                .OrderByDescending(h => h.ActionDate)
+                .ToListAsync();
+
             return new BoilerRepairerResponseDto
             {
              
@@ -560,6 +566,7 @@ namespace RajFabAPI.Services
                 ObjectionLetterUrl = objectionLetter?.FileUrl,
                 CertificateUrl = certificate?.CertificateUrl,
                 TransactionHistory = transactionHistory,
+                ApplicationHistory = applicationHistory,
 
                 Engineers = entity.BoilerRepairerEngineers.Select(e => new BoilerRepairerEngineerDto
                 {
