@@ -154,6 +154,7 @@ namespace RajFabAPI.DTOs
 
         public string Status { get; set; } = null!;
         public DateTime CreatedAt { get; set; }
+        public GetBoilerResponseDto? BoilerDetails { get; set; }
 
         public List<ApplicationHistory> ApplicationHistory { get; set; } = new();
         public List<Transaction> TransactionHistory { get; set; } = new();
