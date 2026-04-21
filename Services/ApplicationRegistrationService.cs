@@ -359,7 +359,7 @@ namespace RajFabAPI.Services
                 {
                     if (!Guid.TryParse(appRegistration.ApplicationId, out var nonHazId))
                         continue;
-                    
+
                     var nonHazardousFactoryData = _db.NonHazardousFactoryRegistrations
                         .FirstOrDefault(x => x.Id == nonHazId);
 
@@ -645,6 +645,32 @@ namespace RajFabAPI.Services
                         ApplicationNumber = cert.ApplicationId,
                         ApplicationTitle = cert.CertificateType ?? appRegistration.ApplicationTypeName,
                         IsESignCompletedOccupier = appRegistration.IsESignCompletedOccupier,
+                    });
+                }
+                else if (appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerRepair || appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerModification)
+                {
+                    var boilerModification = await _db.Set<BoilerRepairModification>()
+                       .FirstOrDefaultAsync(x => x.ApplicationId == appRegistration.ApplicationId);
+                    if (boilerModification == null)
+                        continue;
+
+                    var latestStatus = await _db.Transactions
+                        .Where(x => x.ApplicationId == appRegistration.ApplicationId)
+                        .OrderByDescending(x => x.Id)
+                        .Select(x => x.Status)
+                        .FirstOrDefaultAsync();
+
+                    applicationUserDashboardDtos.Add(new ApplicationUserDashboardDto
+                    {
+                        ApplicationRegistrationId = appRegistration.Id,
+                        ApplicationType = appRegistration.ApplicationTypeName,
+                        Status = boilerModification.Status,
+                        CreatedDate = appRegistration.CreatedDate,
+                        ApplicationId = appRegistration.ApplicationId,
+                        ApplicationTitle = boilerModification.BoilerRegistrationNo ?? "Boiler Registration",
+                        // IsPaymentCompleted = boilerModification.IsPaymentCompleted,
+                        IsESignCompletedOccupier = appRegistration.IsESignCompletedOccupier,
+                        IsPaymentPending = latestStatus == "PENDING"
                     });
                 }
             }
@@ -1243,7 +1269,8 @@ namespace RajFabAPI.Services
                         applicationUrl = appealReg.ApplicationPDFUrl;
 
                         _logger.LogInformation("Appeal ESign completed for ApplicationId: {ApplicationId}", appReg.ApplicationId);
-                    } else if (module.Name == ApplicationTypeNames.BoilerRegistration ||
+                    }
+                    else if (module.Name == ApplicationTypeNames.BoilerRegistration ||
                          module.Name == ApplicationTypeNames.BoilerAmendment ||
                         module.Name == ApplicationTypeNames.BoilerRenewal)
                     {

@@ -1572,7 +1572,7 @@ namespace RajFabAPI.Services
             {
                 /* STEP-1 : Validate Boiler */
                 var boiler = await _dbcontext.BoilerRegistrations
-                    .Where(x => x.BoilerRegistrationNo == dto.BoilerRegistrationNo && (x.Status == "Approved" || x.Status == "Pending"))
+                    .Where(x => x.ApplicationId == dto.BoilerRegistrationNo && (x.Status == "Approved" || x.Status == "Pending"))
                     .OrderByDescending(x => x.Version)
                     .FirstOrDefaultAsync();
 
@@ -1626,8 +1626,8 @@ namespace RajFabAPI.Services
 
                 /* STEP-7 : Payment */
                 var module = await _dbcontext.Set<FormModule>()
-                    .FirstOrDefaultAsync(m => m.Name == "Boiler Registration")
-                    ?? throw new Exception("Boiler Registration module not found.");
+                    .FirstOrDefaultAsync(m => m.Name == "Boiler Repair" || m.Name == "Boiler Modification")
+                    ?? throw new Exception("Boiler Repair module not found.");
 
                 var appReg = new ApplicationRegistration
                 {
