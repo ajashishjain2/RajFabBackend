@@ -1477,6 +1477,7 @@ namespace RajFabAPI.Services
 
             if (closure == null)
                 return null;
+            var boilerDetails = await GetLatestApprovedByRegistrationNoAsync(closure.BoilerRegistrationNo);
 
             var applicationHistory = await _dbcontext.ApplicationHistories
                 .AsNoTracking()
@@ -1502,6 +1503,7 @@ namespace RajFabAPI.Services
                 ClosureReportPath = closure.ClosureReportPath,
                 Status = closure.Status,
                 CreatedAt = closure.CreatedAt,
+                BoilerDetails = boilerDetails,
                 ApplicationHistory = applicationHistory,
                 TransactionHistory = transactionHistory
             };
