@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
+using RajFabAPI.Models;
 
 namespace RajFabAPI.DTOs
 {
@@ -25,6 +26,11 @@ namespace RajFabAPI.DTOs
         /// </summary>
         public bool IsActive { get; set; }
 
+        public string ApplicationNumber { get; set; }
+        public string Status { get; set; }
+        public string? ApplicationPDFUrl { get; set; }
+        public string? ObjectionLetterUrl { get; set; }
+
         /// <summary>
         /// JSON form data containing annual return details
         /// </summary>
@@ -44,6 +50,15 @@ namespace RajFabAPI.DTOs
         /// Timestamp when the record was last updated (UTC)
         /// </summary>
         public DateTime UpdatedAt { get; set; }
+
+        public string? CertificatePDFUrl { get; set; }
+        // public List<ApplicationHistory> ApplicationHistory { get; set; } = new List<ApplicationHistory>();
+    }
+
+    public class AnnualReturnResponseDto
+    {
+        public AnnualReturnDto ApplicationDetails { get; set; }
+        public List<ApplicationHistory> ApplicationHistory { get; set; }
     }
 
     /// <summary>
@@ -89,5 +104,26 @@ namespace RajFabAPI.DTOs
         /// Version of the annual return (optional)
         /// </summary>
         public decimal? Version { get; set; }
+    }
+
+    public class AnnualReturnCertificateRequestDto
+    {
+        public string? Remarks { get; set; }
+        public string StartDate { get; set; }
+        public string EndDate { get; set; }
+        public string? Place { get; set; }
+        public string? Signature { get; set; }
+        public string? IssuedAt { get; set; }
+    }
+    
+    public class AnnualReturnDocumentDto
+    {
+        public string Id { get; set; } = string.Empty;
+        public string DocumentType { get; set; } = string.Empty;
+        public string FileName { get; set; } = string.Empty;
+        public string FilePath { get; set; } = string.Empty;
+        public string? FileSize { get; set; }
+        public string? FileExtension { get; set; }
+        public DateTime UploadedAt { get; set; }
     }
 }

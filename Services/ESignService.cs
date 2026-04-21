@@ -50,6 +50,7 @@ namespace RajFabAPI.Services
         private readonly ICommencementCessationService _commencementCessationService;
         private readonly IFactoryLicenseService _factoryLicenseService;
         private readonly IAppealService _appealService;
+        private readonly IAnnualReturnService _annualReturnService;
         private readonly ILogger<ESignService> _logger;
         private readonly IWebHostEnvironment _environment;
         private readonly IBoilerRegistartionService _boilerRegistrationService;
@@ -63,6 +64,7 @@ namespace RajFabAPI.Services
             ICommencementCessationService commencementCessationService, IFactoryLicenseService factoryLicenseService,
             ILogger<ESignService> logger,
             IAppealService appealService,
+            IAnnualReturnService annualReturnService,
             IWebHostEnvironment environment,
             IBoilerRegistartionService boilerRegistrationService,
             IManagerChangeService managerChangeService,
@@ -79,6 +81,7 @@ namespace RajFabAPI.Services
             _commencementCessationService = commencementCessationService;
             _factoryLicenseService = factoryLicenseService;
             _appealService = appealService;
+            _annualReturnService = annualReturnService;
             _environment = environment;
             _boilerRegistrationService = boilerRegistrationService;
             _managerChangeService = managerChangeService;
@@ -291,6 +294,39 @@ namespace RajFabAPI.Services
                                 {
                                     _logger.LogError("PDF file not found at path: {FilePath}", filePath);
                                     throw new Exception("Generated PDF not found");
+                                }
+
+                                pdfBytes = await File.ReadAllBytesAsync(filePath);
+                            }
+                            else if (applicationData.ModuleName == ApplicationTypeNames.AnnualReturn)
+                            {
+                                _logger.LogInformation("Processing Annual Return PDF generation");
+
+                                var response = await _annualReturnService.GetAnnualReturnByIdAsync(applicationId);
+
+                                if (response?.Data == null)
+                                    throw new Exception("Annual return data not found");
+
+                                var res = await _estRegService
+                                    .GetFactoryDetailsByFactoryRegistrationNumberAsync(response.Data.ApplicationDetails.FactoryRegistrationNumber);
+
+                                signerName = res.Factory?.EmployerDetail?.Name ?? "Occupier";
+                                signerLocation = res.Factory?.DistrictName ?? "Rajasthan";
+
+                                var filePath = await _annualReturnService.GenerateAnnualReturnPdfAsync(applicationId);
+
+                                if (string.IsNullOrWhiteSpace(filePath))
+                                {
+                                    _logger.LogError("Generated file path is null or empty");
+                                    throw new Exception("Invalid file path returned");
+                                }
+
+                                _logger.LogInformation("Generated PDF Path: {FilePath}", filePath);
+
+                                if (!File.Exists(filePath))
+                                {
+                                    _logger.LogError("PDF file not found at path: {FilePath}", filePath);
+                                    throw new FileNotFoundException("Generated PDF not found", filePath);
                                 }
 
                                 pdfBytes = await File.ReadAllBytesAsync(filePath);

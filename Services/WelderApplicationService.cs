@@ -758,8 +758,20 @@ namespace RajFabAPI.Services
             if (registration == null)
                 return null;
 
-            if (!registration.Status!.Equals("Approved", StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(registration.Status, "Approved", StringComparison.OrdinalIgnoreCase))
                 return null;
+
+            var transactionHistory = await _dbcontext.Set<Transaction>()
+                .AsNoTracking()
+                .Where(t => t.ApplicationId == registration.ApplicationId)
+                .OrderByDescending(t => t.CreatedAt)
+                .ToListAsync();
+
+            var applicationHistory = await _dbcontext.ApplicationHistories
+                .AsNoTracking()
+                .Where(h => h.ApplicationId == registration.ApplicationId)
+                .OrderByDescending(h => h.ActionDate)
+                .ToListAsync();
 
             return new GetWelderResponseDto
             {
@@ -833,7 +845,9 @@ namespace RajFabAPI.Services
 
                     EmployedFrom = registration.WelderEmployer.EmployedFrom,
                     EmployedTo = registration.WelderEmployer.EmployedTo
-                }
+                },
+                ApplicationHistory = applicationHistory,
+                TransactionHistory = transactionHistory
             };
         }
 
@@ -844,6 +858,23 @@ namespace RajFabAPI.Services
                 .Include(x => x.WelderEmployer)
                 .OrderByDescending(x => x.CreatedDate)
                 .ToListAsync();
+
+            var appIds = registrations.Select(r => r.ApplicationId).Where(id => !string.IsNullOrEmpty(id)).ToList();
+
+            var transactions = appIds.Any()
+                ? await _dbcontext.Set<Transaction>().AsNoTracking()
+                    .Where(t => appIds.Contains(t.ApplicationId))
+                    .OrderByDescending(t => t.CreatedAt).ToListAsync()
+                : new List<Transaction>();
+
+            var histories = appIds.Any()
+                ? await _dbcontext.ApplicationHistories.AsNoTracking()
+                    .Where(h => appIds.Contains(h.ApplicationId))
+                    .OrderByDescending(h => h.ActionDate).ToListAsync()
+                : new List<ApplicationHistory>();
+
+            var txnLookup = transactions.ToLookup(t => t.ApplicationId);
+            var histLookup = histories.ToLookup(h => h.ApplicationId);
 
             var result = new List<GetWelderResponseDto>();
 
@@ -921,7 +952,9 @@ namespace RajFabAPI.Services
 
                         EmployedFrom = registration.WelderEmployer.EmployedFrom,
                         EmployedTo = registration.WelderEmployer.EmployedTo
-                    }
+                    },
+                    ApplicationHistory = !string.IsNullOrEmpty(registration.ApplicationId) ? histLookup[registration.ApplicationId].ToList() : new(),
+                    TransactionHistory = !string.IsNullOrEmpty(registration.ApplicationId) ? txnLookup[registration.ApplicationId].ToList() : new()
                 });
             }
 

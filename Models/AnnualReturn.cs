@@ -8,14 +8,27 @@ namespace RajFabAPI.Models
         [Key]
         public string Id { get; set; } = Guid.NewGuid().ToString();
 
+        [Column(TypeName = "nvarchar(max)")]
+        public string FormData { get; set; } = string.Empty;
+
         [Required]
         [StringLength(255)]
         public string FactoryRegistrationNumber { get; set; }
 
-        public bool IsActive { get; set; } = true;
+        [Required]
+        [StringLength(50)]
+        public string ApplicationNumber { get; set; }
 
-        [Column(TypeName = "nvarchar(max)")]
-        public string FormData { get; set; } = string.Empty;
+        [StringLength(500)]
+        public string ApplicationPDFUrl { get; set; } = string.Empty;
+
+        [StringLength(500)]
+        public string? ObjectionLetterUrl { get; set; } = string.Empty;
+
+        [StringLength(20)]
+        public string Status { get; set; } = "Pending"; // Pending, Approved, Rejected
+
+        public bool IsActive { get; set; } = true;
 
         [Column(TypeName = "decimal(3,1)")]
         public decimal Version { get; set; } = 1.0m;

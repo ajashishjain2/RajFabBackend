@@ -37,6 +37,7 @@ public class CreateCompetentRegistrationDto
 
 public class CompetentRegistrationDetailsDto
 {
+    public Guid Id { get; set; }
     public string? ApplicationId { get; set; }
     public string? CompetentRegistrationNo { get; set; }
 

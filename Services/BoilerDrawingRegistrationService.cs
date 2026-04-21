@@ -7,6 +7,7 @@ using RajFabAPI.Models.BoilerModels;
 using RajFabAPI.Services.Interface;
 using System;
 using System.Text.Json;
+using System.Linq;
 using static RajFabAPI.Constants.AppConstants;
 using iText.Kernel.Pdf;
 using iText.Layout;
@@ -76,7 +77,7 @@ namespace RajFabAPI.Services
             };
 
             var lastApp = await _dbcontext.BoilerDrawingApplications
-                .Where(x => x.ApplicationId.StartsWith(prefix))
+                .Where(x => x.ApplicationId != null && x.ApplicationId.StartsWith(prefix))
                 .OrderByDescending(x => x.CreatedDate)
                 .Select(x => x.ApplicationId)
                 .FirstOrDefaultAsync();
@@ -322,7 +323,7 @@ namespace RajFabAPI.Services
 
                 var latest = history.First();
 
-                if (!latest.Status.Equals("Approved", StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(latest.Status, "Approved", StringComparison.OrdinalIgnoreCase))
                     throw new Exception("Only the latest APPROVED version can be renewed.");
 
 
@@ -419,6 +420,12 @@ namespace RajFabAPI.Services
                 .OrderByDescending(t => t.CreatedAt)
                 .ToListAsync();
 
+            var applicationHistory = await _dbcontext.ApplicationHistories
+                .AsNoTracking()
+                .Where(h => h.ApplicationId == applicationId)
+                .OrderByDescending(h => h.ActionDate)
+                .ToListAsync();
+
             return new BoilerDrawingDetailsDto
             {
                 ApplicationId = x.ApplicationId,
@@ -451,7 +458,8 @@ namespace RajFabAPI.Services
                 ApplicationPDFUrl = x.ApplicationPDFUrl,
                 ObjectionLetterUrl = objectionLetter?.FileUrl,
                 CertificateUrl = certificate?.CertificateUrl,
-                TransactionHistory = transactionHistory
+                ApplicationHistory = applicationHistory,
+                 TransactionHistory = transactionHistory
             };
         }
 
@@ -526,8 +534,21 @@ namespace RajFabAPI.Services
             if (latest == null)
                 return null;
 
-            if (!latest.Status.Equals("Approved", StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(latest.Status, "Approved", StringComparison.OrdinalIgnoreCase))
                 return null;
+
+            // fetch related histories
+            var transactionHistory = await _dbcontext.Set<Transaction>()
+                .AsNoTracking()
+                .Where(t => t.ApplicationId == latest.ApplicationId)
+                .OrderByDescending(t => t.CreatedAt)
+                .ToListAsync();
+
+            var applicationHistory = await _dbcontext.ApplicationHistories
+                .AsNoTracking()
+                .Where(h => h.ApplicationId == latest.ApplicationId)
+                .OrderByDescending(h => h.ActionDate)
+                .ToListAsync();
 
             return new BoilerDrawingDetailsDto
             {
@@ -556,7 +577,10 @@ namespace RajFabAPI.Services
 
                 Type = latest.Type,
                 Version = latest.Version,
-                Status = latest.Status
+                Status = latest.Status,
+
+                ApplicationHistory = applicationHistory,
+                TransactionHistory = transactionHistory
             };
         }
 
@@ -568,8 +592,37 @@ namespace RajFabAPI.Services
 
             var result = new List<BoilerDrawingDetailsDto>();
 
+            // Optimize history fetch by pre-loading histories for all applicationIds
+            var appIds = records.Select(r => r.ApplicationId).Where(id => !string.IsNullOrEmpty(id)).ToList();
+
+            var transactions = new List<Transaction>();
+            var histories = new List<ApplicationHistory>();
+
+            if (appIds.Any())
+            {
+                transactions = await _dbcontext.Set<Transaction>()
+                    .AsNoTracking()
+                    .Where(t => appIds.Contains(t.ApplicationId))
+                    .OrderByDescending(t => t.CreatedAt)
+                    .ToListAsync();
+
+                histories = await _dbcontext.ApplicationHistories
+                    .AsNoTracking()
+                    .Where(h => appIds.Contains(h.ApplicationId))
+                    .OrderByDescending(h => h.ActionDate)
+                    .ToListAsync();
+            }
+
+            var transactionsLookup = transactions.ToLookup(t => t.ApplicationId);
+            var historiesLookup = histories.ToLookup(h => h.ApplicationId);
+
             foreach (var x in records)
             {
+                // safe retrieval of histories/transactions for this record (ApplicationId may be null)
+                var appIdKey = x.ApplicationId;
+                var appHistList = !string.IsNullOrEmpty(appIdKey) ? historiesLookup[appIdKey].ToList() : new List<ApplicationHistory>();
+                var txnList = !string.IsNullOrEmpty(appIdKey) ? transactionsLookup[appIdKey].ToList() : new List<Transaction>();
+
                 result.Add(new BoilerDrawingDetailsDto
                 {
                     ApplicationId = x.ApplicationId,
@@ -597,11 +650,14 @@ namespace RajFabAPI.Services
 
                     Type = x.Type,
                     Version = x.Version,
-                    Status = x.Status
+                    Status = x.Status,
+
+                    ApplicationHistory = appHistList,
+                    TransactionHistory = txnList
                 });
             }
 
-            return result;
+             return result;
         }
 
 
@@ -640,7 +696,7 @@ namespace RajFabAPI.Services
 
                 var latest = history.First();
 
-                if (!latest.Status.Equals("Approved", StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(latest.Status, "Approved", StringComparison.OrdinalIgnoreCase))
                     throw new Exception("Only the latest APPROVED version can be closed.");
 
                 /* ================= PREVENT MULTIPLE CLOSURE ================= */
@@ -831,7 +887,7 @@ namespace RajFabAPI.Services
             document.Add(new Paragraph("The details of your boiler drawing as per application and submitted documents are shown below:-").SetFont(regularFont).SetMarginBottom(5));
 
             var table = new PdfTable(new float[] { 150, 1 }).UseAllAvailableWidth();
-            PdfCell Fmt(string text, PdfFont font) => new PdfCell().Add(new Paragraph(text ?? "-").SetFont(font).SetFontSize(12)).SetPadding(5);
+            PdfCell Fmt(string? text, PdfFont font) => new PdfCell().Add(new Paragraph(text ?? "-").SetFont(font).SetFontSize(12)).SetPadding(5);
             table.AddCell(Fmt("Registration No", boldFont)); table.AddCell(Fmt(dto.BoilerRegistrationNo, regularFont));
             table.AddCell(Fmt("Boiler Type", boldFont)); table.AddCell(Fmt(dto.BoilerType, regularFont));
             table.AddCell(Fmt("Heating Surface Area", boldFont)); table.AddCell(Fmt(dto.HeatingSurfaceArea?.ToString(), regularFont));

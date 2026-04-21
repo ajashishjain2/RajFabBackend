@@ -150,6 +150,7 @@ namespace RajFabAPI.DTOs
         public string? ObjectionLetterUrl { get; set; }
         public string? CertificateUrl { get; set; }
         public List<Transaction> TransactionHistory { get; set; } = new();
+        public List<ApplicationHistory> ApplicationHistory { get; set; } = new();
     }
 
     public class WelderClosureDto

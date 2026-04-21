@@ -20,6 +20,7 @@ namespace RajFabAPI.Services
         private readonly IFactoryMapApprovalService _factoryMapApprovalService;
         private readonly IFactoryLicenseService _factoryLicenseService;
         private readonly IManagerChangeService _managerChangeService;
+        private readonly IAnnualReturnService _annualReturnService;
         private readonly ICommencementCessationService _commencementCessationService;
         private readonly INonHazardousFactoryRegistrationService _nonHazardousFactoryRegistrationService;
         private readonly IBoilerRegistartionService _boilerRegistrationService;
@@ -33,7 +34,8 @@ namespace RajFabAPI.Services
             IManagerChangeService managerChangeService,
             ICommencementCessationService commencementCessationService,
             INonHazardousFactoryRegistrationService nonHazardousFactoryRegistrationService,
-            IHttpContextAccessor httpContextAccessor
+            IHttpContextAccessor httpContextAccessor,
+            IAnnualReturnService annualReturnService
         )
         {
             _db = db;
@@ -45,6 +47,7 @@ namespace RajFabAPI.Services
             _managerChangeService = managerChangeService;
             _nonHazardousFactoryRegistrationService = nonHazardousFactoryRegistrationService;
             _httpContextAccessor = httpContextAccessor;
+            _annualReturnService = annualReturnService;
         }
 
         public async Task<int> CreateAsync(CreateApplicationApprovalRequestDto dto)
@@ -945,6 +948,22 @@ namespace RajFabAPI.Services
 
                 fileUrl = await _managerChangeService.GenerateObjectionLetter(ManagerChangeObjectionLetterData, applicationId);
             }
+            else if (moduleName == ApplicationTypeNames.AnnualReturn)
+            {
+                var annualReturnData = await _annualReturnService.GetAnnualReturnByIdAsync(applicationId);
+                if (annualReturnData == null) return;
+
+                var AnnualReturnObjectionLetterData = new AnnualReturnObjectionLetterDto
+                {
+                    AnnualReturnData = annualReturnData.Data,
+                    Objections = subject,
+                    SignatoryName = signatoryName,
+                    SignatoryDesignation = signatoryDesignation,
+                    SignatoryLocation = signatoryLocation
+                };
+
+                fileUrl = await _annualReturnService.GenerateObjectionLetter(AnnualReturnObjectionLetterData, applicationId);
+            }
             else if (moduleName == ApplicationTypeNames.FactoryCommencementCessation)
             {
                 var commencementCessationData = await _commencementCessationService.GetByIdAsync(applicationId);
@@ -1053,6 +1072,10 @@ namespace RajFabAPI.Services
             else if (module.Name == ApplicationTypeNames.ManagerChange)
             {
                 await _managerChangeService.UpdateStatusAndRemark(regId, status);
+            }
+            else if (module.Name == ApplicationTypeNames.AnnualReturn)
+            {
+                await _annualReturnService.UpdateStatusAndRemark(regId, status);
             }
             else if (module.Name == ApplicationTypeNames.BoilerRegistration)
             {

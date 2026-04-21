@@ -25,14 +25,14 @@ namespace RajFabAPI.Services.Interface
         /// </summary>
         /// <param name="id">The annual return ID</param>
         /// <returns>The annual return if found</returns>
-        Task<ApiResponseDto<AnnualReturnDto>> GetAnnualReturnByIdAsync(string id);
+        Task<ApiResponseDto<AnnualReturnResponseDto>> GetAnnualReturnByIdAsync(string id);
 
         /// <summary>
         /// Creates a new annual return
         /// </summary>
         /// <param name="request">The creation request containing factory registration number and form data</param>
         /// <returns>The created annual return</returns>
-        Task<ApiResponseDto<AnnualReturnDto>> CreateAnnualReturnAsync(CreateAnnualReturnRequest request);
+        Task<string> CreateAnnualReturnAsync(CreateAnnualReturnRequest request);
 
         /// <summary>
         /// Updates an existing annual return
@@ -55,5 +55,9 @@ namespace RajFabAPI.Services.Interface
         /// <param name="id">The annual return ID</param>
         /// <returns>File path of the generated PDF</returns>
         Task<string> GenerateAnnualReturnPdfAsync(string id);
+
+        Task<bool> UpdateStatusAndRemark(string registrationId, string status);
+        Task<string> GenerateObjectionLetter(AnnualReturnObjectionLetterDto dto, string applicationId);
+        Task<string> GenerateCertificateAsync(AnnualReturnCertificateRequestDto dto, Guid userId, string applicationId);
     }
 }

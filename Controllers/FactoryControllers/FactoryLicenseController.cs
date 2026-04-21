@@ -79,7 +79,7 @@ namespace RajFabAPI.Controllers
         }
 
         // POST: api/factorylicense/amendment/{factoryLicenseNumber}
-        [HttpPost("amend/{factoryLicenseNumber}")]
+        [HttpPost("amend/{*factoryLicenseNumber}")]
         public async Task<IActionResult> Amendment(string factoryLicenseNumber, [FromBody] CreateFactoryLicenseDto dto)
         {
             var userId = User.FindFirst("userId")?.Value;

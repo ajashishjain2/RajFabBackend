@@ -531,6 +531,12 @@ namespace RajFabAPI.Services
                 .OrderByDescending(t => t.CreatedAt)
                 .ToListAsync();
 
+            var applicationHistory = await _dbcontext.ApplicationHistories
+                .AsNoTracking()
+                .Where(h => h.ApplicationId == applicationId)
+                .OrderByDescending(h => h.ActionDate)
+                .ToListAsync();
+
             return new BoilerRepairerResponseDto
             {
              
@@ -560,6 +566,7 @@ namespace RajFabAPI.Services
                 ObjectionLetterUrl = objectionLetter?.FileUrl,
                 CertificateUrl = certificate?.CertificateUrl,
                 TransactionHistory = transactionHistory,
+                ApplicationHistory = applicationHistory,
 
                 Engineers = entity.BoilerRepairerEngineers.Select(e => new BoilerRepairerEngineerDto
                 {
@@ -595,8 +602,20 @@ namespace RajFabAPI.Services
                 return null;
 
             // Only return if absolute latest is Approved
-            if (!latest.Status.Equals("Approved", StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(latest.Status, "Approved", StringComparison.OrdinalIgnoreCase))
                 return null;
+
+            var transactionHistory = await _dbcontext.Set<Transaction>()
+                .AsNoTracking()
+                .Where(t => t.ApplicationId == latest.ApplicationId)
+                .OrderByDescending(t => t.CreatedAt)
+                .ToListAsync();
+
+            var applicationHistory = await _dbcontext.ApplicationHistories
+                .AsNoTracking()
+                .Where(h => h.ApplicationId == latest.ApplicationId)
+                .OrderByDescending(h => h.ActionDate)
+                .ToListAsync();
 
             return new BoilerRepairerResponseDto
             {
@@ -639,7 +658,9 @@ namespace RajFabAPI.Services
                     Designation = w.Designation,
                     ExperienceYears = w.ExperienceYears,
                     CertificatePath = w.CertificatePath
-                }).ToList()
+                }).ToList(),
+                ApplicationHistory = applicationHistory,
+                TransactionHistory = transactionHistory
             };
         }
 
@@ -650,6 +671,23 @@ namespace RajFabAPI.Services
                 .Include(x => x.BoilerRepairerWelders)
                 .OrderByDescending(x => x.CreatedAt)
                 .ToListAsync();
+
+            var appIds = list.Select(r => r.ApplicationId).Where(id => !string.IsNullOrEmpty(id)).ToList();
+
+            var transactions = appIds.Any()
+                ? await _dbcontext.Set<Transaction>().AsNoTracking()
+                    .Where(t => appIds.Contains(t.ApplicationId))
+                    .OrderByDescending(t => t.CreatedAt).ToListAsync()
+                : new List<Transaction>();
+
+            var histories = appIds.Any()
+                ? await _dbcontext.ApplicationHistories.AsNoTracking()
+                    .Where(h => appIds.Contains(h.ApplicationId))
+                    .OrderByDescending(h => h.ActionDate).ToListAsync()
+                : new List<ApplicationHistory>();
+
+            var txnLookup = transactions.ToLookup(t => t.ApplicationId);
+            var histLookup = histories.ToLookup(h => h.ApplicationId);
 
             return list.Select(entity => new BoilerRepairerResponseDto
             {
@@ -692,7 +730,9 @@ namespace RajFabAPI.Services
                     Designation = w.Designation,
                     ExperienceYears = w.ExperienceYears,
                     CertificatePath = w.CertificatePath
-                }).ToList()
+                }).ToList(),
+                ApplicationHistory = !string.IsNullOrEmpty(entity.ApplicationId) ? histLookup[entity.ApplicationId].ToList() : new(),
+                TransactionHistory = !string.IsNullOrEmpty(entity.ApplicationId) ? txnLookup[entity.ApplicationId].ToList() : new()
             }).ToList();
         }
 
