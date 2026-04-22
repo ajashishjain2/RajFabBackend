@@ -1574,7 +1574,7 @@ namespace RajFabAPI.Services
             {
                 /* STEP-1 : Validate Boiler */
                 var boiler = await _dbcontext.BoilerRegistrations
-                    .Where(x => x.ApplicationId == dto.BoilerRegistrationNo && (x.Status == "Approved" || x.Status == "Pending"))
+                    .Where(x => x.BoilerRegistrationNo == dto.BoilerRegistrationNo && (x.Status == "Approved" || x.Status == "Pending"))
                     .OrderByDescending(x => x.Version)
                     .FirstOrDefaultAsync();
 
