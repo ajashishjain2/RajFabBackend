@@ -801,69 +801,20 @@ namespace RajFabAPI.Services
         // ─────────────────────────────────────────────────────────────────────────────
         public async Task<string> GenerateObjectionLetter(AnnualReturnObjectionLetterDto dto, string applicationId)
         {
+            if (dto == null) throw new ArgumentNullException(nameof(dto));
+
             var regNo = dto?.AnnualReturnData?.ApplicationDetails?.FactoryRegistrationNumber;
 
             if (string.IsNullOrWhiteSpace(regNo))
                 throw new Exception("Invalid factory registration number");
 
-            // ─────────────────────────────────────────────────────────────
-            // GET ESTABLISHMENT DETAIL
-            // ─────────────────────────────────────────────────────────────
-            var establishmentDetailId = await _context.Set<EstablishmentRegistration>()
-                .Where(x => x.RegistrationNumber == regNo)
-                .Select(x => x.EstablishmentDetailId)
-                .FirstOrDefaultAsync();
+            var EstFullData = await _estRegService
+                .GetFactoryDetailsByFactoryRegistrationNumberAsync(regNo);
 
-            if (establishmentDetailId == Guid.Empty)
-                throw new Exception("Establishment not found");
-
-            var establishmentDetail = await _context.Set<EstablishmentDetail>()
-                .FirstOrDefaultAsync(x => x.Id == establishmentDetailId);
-
-            if (establishmentDetail == null)
-                throw new Exception("Establishment detail not found");
-
-            // ─────────────────────────────────────────────────────────────
-            // FACTORY DATA QUERY (FIXED)
-            // ─────────────────────────────────────────────────────────────
-            var factoryData = await (
-                 from reg in _context.Set<EstablishmentRegistration>().AsNoTracking()
-                 join map in _context.Set<EstablishmentEntityMapping>().AsNoTracking()
-                     on reg.EstablishmentRegistrationId equals map.EstablishmentRegistrationId
-                 join f in _context.Set<FactoryDetail>().AsNoTracking()
-                     on map.EntityId equals f.Id
-
-                 join subDiv in _context.Set<SubDivision>().AsNoTracking()
-                     on Guid.Parse(f.SubDivisionId) equals subDiv.Id into subDivGroups
-                 from subDiv in subDivGroups.DefaultIfEmpty()
-
-                 join dist in _context.Set<District>().AsNoTracking()
-                     on subDiv.DistrictId equals dist.Id into distGroup
-                 from dist in distGroup.DefaultIfEmpty()
-
-                 where reg.RegistrationNumber == "RJ-2026239990"
-                     && reg.Status == "Approved"
-                     && map.EntityType == "Factory"
-
-                 orderby reg.Version descending
-
-                 select new
-                 {
-                     f.NumberOfWorker,
-                     f.SanctionedLoad,
-                     f.SanctionedLoadUnit,
-                     f.ManufacturingType,
-                     f.AddressLine1,
-                     f.AddressLine2,
-                     f.Area,
-                     f.Pincode,
-                     SubDivisionName = subDiv != null ? subDiv.Name : "",
-                     DistrictName = dist != null ? dist.Name : ""
-                 }
-             ).FirstOrDefaultAsync();
-
-            if (factoryData == null)
+            if (EstFullData == null)
                 throw new Exception("Factory data not found");
+
+            var factoryData = EstFullData.Factory;
 
             // ─────────────────────────────────────────────────────────────
             // POWER CALCULATION
@@ -879,7 +830,7 @@ namespace RajFabAPI.Services
 
             decimal ConvertToHP(decimal val, string unit) => ToKW(val, unit) / 0.746m;
 
-            var rawLoad = factoryData.SanctionedLoad ?? 0;
+            var rawLoad = factoryData?.SanctionedLoad ?? 0;
             var loadUnit = (factoryData.SanctionedLoadUnit ?? "HP").ToUpper();
 
             var power = ConvertToHP(rawLoad, loadUnit);
@@ -897,8 +848,7 @@ namespace RajFabAPI.Services
             // ─────────────────────────────────────────────────────────────
             // FILE SETUP
             // ─────────────────────────────────────────────────────────────
-            var footerDate = DateTime.Now.ToString("dd/MM/yyyy");
-            var fileName = $"objection_map_approval_{applicationId}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+            var fileName = $"objection_annual_return_{DateTime.Now:yyyyMMddHHmmss}.pdf";
 
             var webRootPath = _environment.WebRootPath;
             if (string.IsNullOrWhiteSpace(webRootPath))
@@ -928,86 +878,129 @@ namespace RajFabAPI.Services
             using var document = new Document(pdf);
             document.SetMargins(50, 50, 65, 50);
 
-            // ─────────────────────────────────────────────────────────────
-            // HEADER
-            // ─────────────────────────────────────────────────────────────
+            // ═════════════════════════════════════════════════════════════
+            // HEADER (MATCHED)
+            // ═════════════════════════════════════════════════════════════
             document.Add(new Paragraph("Government of Rajasthan")
                 .SetFont(boldFont).SetFontSize(14)
-                .SetTextAlignment(TextAlignment.CENTER));
+                .SetTextAlignment(TextAlignment.CENTER)
+                .SetMarginBottom(1f));
 
             document.Add(new Paragraph("Factories and Boilers Inspection Department")
                 .SetFont(boldFont).SetFontSize(13)
-                .SetTextAlignment(TextAlignment.CENTER));
+                .SetTextAlignment(TextAlignment.CENTER)
+                .SetMarginBottom(1f));
 
             document.Add(new Paragraph("6-C, Jhalana Institutional Area, Jaipur, 302004")
                 .SetFont(regularFont).SetFontSize(12)
                 .SetTextAlignment(TextAlignment.CENTER)
-                .SetMarginBottom(10));
+                .SetMarginBottom(10f));
 
-            // ─────────────────────────────────────────────────────────────
-            // APPLICATION INFO
-            // ─────────────────────────────────────────────────────────────
-            var topRow = new Table(new float[] { 1f, 1f }).UseAllAvailableWidth();
+            // ═════════════════════════════════════════════════════════════
+            // APPLICATION ROW (MATCHED)
+            // ═════════════════════════════════════════════════════════════
+            var topRow = new Table(new float[] { 1f, 1f })
+                .UseAllAvailableWidth()
+                .SetBorder(Border.NO_BORDER)
+                .SetMarginBottom(12f);
 
-            topRow.AddCell(new Cell().Add(new Paragraph($"Application No: {dto.AnnualReturnData.ApplicationDetails.ApplicationNumber}")
-                .SetFont(boldFont)).SetBorder(Border.NO_BORDER));
+            topRow.AddCell(new Cell()
+                .Add(new Paragraph($"Application No: {dto.AnnualReturnData.ApplicationDetails.ApplicationNumber}")
+                    .SetFont(boldFont).SetFontSize(12))
+                .SetBorder(Border.NO_BORDER));
 
-            topRow.AddCell(new Cell().Add(new Paragraph($"Date: {footerDate}")
-                .SetFont(boldFont).SetTextAlignment(TextAlignment.RIGHT))
+            topRow.AddCell(new Cell()
+                .Add(new Paragraph($"Date: {DateTime.Now:dd/MM/yyyy}")
+                    .SetFont(boldFont).SetFontSize(12)
+                    .SetTextAlignment(TextAlignment.RIGHT))
                 .SetBorder(Border.NO_BORDER));
 
             document.Add(topRow);
 
-            // ─────────────────────────────────────────────────────────────
-            // FACTORY ADDRESS
-            // ─────────────────────────────────────────────────────────────
-            document.Add(new Paragraph(establishmentDetail.EstablishmentName ?? "-")
-                .SetFont(regularFont).SetFontSize(12));
+            // ═════════════════════════════════════════════════════════════
+            // NAME + ADDRESS (MATCHED)
+            // ═════════════════════════════════════════════════════════════
+            document.Add(new Paragraph(EstFullData.EstablishmentDetail.Name ?? "-")
+                .SetFont(regularFont).SetFontSize(12)
+                .SetMarginBottom(1f));
 
-            document.Add(new Paragraph(
-                $"{factoryData.AddressLine1}, {factoryData.AddressLine2},\n" +
-                $"{factoryData.Area}, {factoryData.SubDivisionName},\n" +
-                $"{factoryData.DistrictName} - {factoryData.Pincode}"
-            ).SetFont(regularFont).SetFontSize(12));
+            var address =
+                $"{factoryData.AddressLine1}, {factoryData.AddressLine2}\n" +
+                $"{factoryData.Area}, {factoryData.SubDivisionName}\n" +
+                $"{factoryData.DistrictName} - {factoryData.Pincode}";
 
-            // ─────────────────────────────────────────────────────────────
-            // SUB HEADER
-            // ─────────────────────────────────────────────────────────────
-            document.Add(new Paragraph("Sub: Regarding approval of your Maps")
-                .SetFont(regularFont));
+            var addressLines = address.Split('\n', StringSplitOptions.RemoveEmptyEntries);
 
-            document.Add(new Paragraph("The details of your factory are as follows:")
-                .SetFont(regularFont));
-
-            // ─────────────────────────────────────────────────────────────
-            // DETAILS TABLE
-            // ─────────────────────────────────────────────────────────────
-            var table = new Table(new float[] { 150f, 300f }).UseAllAvailableWidth();
-
-            void AddRow(string key, string value)
+            for (int i = 0; i < addressLines.Length; i++)
             {
-                table.AddCell(new Cell().Add(new Paragraph(key).SetFont(boldFont)));
-                table.AddCell(new Cell().Add(new Paragraph(value ?? "-")));
+                document.Add(new Paragraph(addressLines[i].Trim())
+                    .SetFont(regularFont).SetFontSize(12)
+                    .SetMarginBottom(i == addressLines.Length - 1 ? 10f : 1f));
             }
 
-            AddRow("Manufacturing Process", factoryData.ManufacturingType);
-            AddRow("Type", Type);
-            AddRow("Workers", workers.ToString());
-            AddRow("Power (HP)", power.ToString("0.00"));
+            // ═════════════════════════════════════════════════════════════
+            // SUBJECT (MATCHED)
+            // ═════════════════════════════════════════════════════════════
+            var subPara = new Paragraph();
+            subPara.Add(new Text("Sub:- ").SetFont(boldFont).SetFontSize(12));
+            subPara.Add(new Text("Objections in  Annual Return").SetFont(regularFont).SetFontSize(12));
+
+            document.Add(subPara.SetMarginBottom(4f));
+
+            // ═════════════════════════════════════════════════════════════
+            // INTRO LINE (MATCHED)
+            // ═════════════════════════════════════════════════════════════
+            document.Add(new Paragraph(
+                    "The details of your factory as per application are shown below:-")
+                .SetFont(regularFont).SetFontSize(12)
+                .SetMarginBottom(4f));
+
+            // ═════════════════════════════════════════════════════════════
+            // RED BORDER TABLE (MATCHED)
+            // ═════════════════════════════════════════════════════════════
+            var table = new Table(new float[] { 150f, 1f })
+                .UseAllAvailableWidth()
+                .SetMarginBottom(12f);
+
+            PdfCell RedCell(string text, PdfFont font)
+            {
+                var border = new SolidBorder(new DeviceRgb(220, 0, 0), 1.5f);
+
+                return new Cell()
+                    .Add(new Paragraph(text ?? "-").SetFont(font).SetFontSize(12))
+                    .SetBorderTop(border)
+                    .SetBorderBottom(border)
+                    .SetBorderLeft(border)
+                    .SetBorderRight(border)
+                    .SetPadding(5f);
+            }
+
+            table.AddCell(RedCell("Manufacturing Process", boldFont));
+            table.AddCell(RedCell(factoryData.ManufacturingType ?? "-", regularFont));
+
+            table.AddCell(RedCell("Type", boldFont));
+            table.AddCell(RedCell(Type, regularFont));
+
+            table.AddCell(RedCell("Category", boldFont));
+            table.AddCell(RedCell("-", regularFont));
+
+            table.AddCell(RedCell("Workers", boldFont));
+            table.AddCell(RedCell(workers.ToString(), regularFont));
 
             document.Add(table);
 
-            // ═════════════════════════════════════════════════════════════════════════
-            // Numbered objections list
-            // ═════════════════════════════════════════════════════════════════════════
+            // ═════════════════════════════════════════════════════════════
+            // OBJECTIONS (MATCHED STYLE — NOT NUMBERED)
+            // ═════════════════════════════════════════════════════════════
+            document.Add(new Paragraph("Following objections are need to be removed related to your factory - ")
+                .SetFont(regularFont).SetFontSize(12)
+                .SetMarginBottom(12f));
+
             var objections = JsonSerializer.Deserialize<Dictionary<string, DocumentStateDto>>(
                 dto.Objections,
-                new JsonSerializerOptions
-                {
-                    PropertyNameCaseInsensitive = true
-                });
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
 
-            var remarksList = objections
+            var remarksList = objections?
                 .Where(x => x.Value.Checked)
                 .Select(x => $"{x.Key}: {x.Value.Remark}")
                 .ToList() ?? new List<string>();
@@ -1019,49 +1012,55 @@ namespace RajFabAPI.Services
                 .SetFontSize(12)
                 .SetMarginBottom(6f));
 
-            _ = document.Add(new Paragraph("").SetMarginBottom(10f));
+            document.Add(new Paragraph("").SetMarginBottom(10f));
 
-            // ═════════════════════════════════════════════════════════════════════════
-            // Closing line
-            // ═════════════════════════════════════════════════════════════════════════
-            _ = document.Add(new Paragraph(
+            // ═════════════════════════════════════════════════════════════
+            // CLOSING LINE (MATCHED)
+            // ═════════════════════════════════════════════════════════════
+            document.Add(new Paragraph(
                     "Please comply with the above observations and submit relevant details/documents")
                 .SetFont(regularFont).SetFontSize(12)
                 .SetMarginBottom(30f));
 
-            // ═════════════════════════════════════════════════════════════════════════
-            // Signature block (right-aligned)
-            // ═════════════════════════════════════════════════════════════════════════
+            // ═════════════════════════════════════════════════════════════
+            // SIGNATURE (MATCHED)
+            // ═════════════════════════════════════════════════════════════
             var imageData = ImageDataFactory.Create("wwwroot/chief_signature.jpg");
 
-            var sigOuterTable = new PdfTable(new float[] { 1f, 1f })
-                .UseAllAvailableWidth().SetBorder(Border.NO_BORDER).SetMarginBottom(8f);
+            var sigOuterTable = new Table(new float[] { 1f, 1f })
+                .UseAllAvailableWidth()
+                .SetBorder(Border.NO_BORDER)
+                .SetMarginBottom(8f);
 
-            sigOuterTable.AddCell(new PdfCell().SetBorder(Border.NO_BORDER));
+            sigOuterTable.AddCell(new Cell().SetBorder(Border.NO_BORDER));
 
-            var sigCell = new PdfCell().SetBorder(Border.NO_BORDER).SetTextAlignment(TextAlignment.RIGHT);
+            var sigCell = new Cell()
+                .SetBorder(Border.NO_BORDER)
+                .SetTextAlignment(TextAlignment.RIGHT);
 
             var innerDiv = new Div()
                 .SetWidth(250)
                 .SetTextAlignment(TextAlignment.CENTER)
                 .SetHorizontalAlignment(HorizontalAlignment.RIGHT);
 
-            innerDiv.Add(new PdfImage(imageData).ScaleToFit(150, 50).SetHorizontalAlignment(HorizontalAlignment.CENTER));
-            innerDiv.Add(new Paragraph($"( {dto.SignatoryName} )").SetFont(regularFont).SetFontSize(12).SetMarginTop(2f));
-            innerDiv.Add(new Paragraph(dto.SignatoryDesignation).SetFont(regularFont).SetFontSize(12).SetMarginTop(2f));
-            innerDiv.Add(new Paragraph(dto.SignatoryLocation).SetFont(regularFont).SetFontSize(12).SetMarginTop(0f));
+            innerDiv.Add(new Image(imageData).ScaleToFit(150, 50));
+            innerDiv.Add(new Paragraph($"( {dto.SignatoryName} )").SetFont(regularFont));
+            innerDiv.Add(new Paragraph(dto.SignatoryDesignation).SetFont(regularFont));
+            innerDiv.Add(new Paragraph(dto.SignatoryLocation).SetFont(regularFont));
 
             sigCell.Add(innerDiv);
             sigOuterTable.AddCell(sigCell);
+
             document.Add(sigOuterTable);
 
-            // ═════════════════════════════════════════════════════════════════════════
-            // Footer disclaimer
-            // ═════════════════════════════════════════════════════════════════════════
+            // ═════════════════════════════════════════════════════════════
+            // FOOTER (MATCHED)
+            // ═════════════════════════════════════════════════════════════
             var pageWidth = pdf.GetDefaultPageSize().GetWidth();
-            _ = document.Add(new Paragraph(
+
+            document.Add(new Paragraph(
                     "This is a computer generated certificate and bears scanned signature. No physical signature is required on this document. You " +
-                    "can verify this document by visiting rajnivesh.rajasthan.gov.in or rajfab.rajasthan.gov.in and entering Application No./ID after clicking the link for " +
+                    "can verify this document by visiting www.rajfab.rajasthan.gov.in and entering Application No./ID after clicking the link for " +
                     "verification on the page.")
                 .SetFont(regularFont).SetFontSize(7)
                 .SetFontColor(ColorConstants.GRAY)
@@ -1070,12 +1069,12 @@ namespace RajFabAPI.Services
 
             document.Close();
 
-            // ── Save URL to AnnualReturns ───────────────────────────────────────
-            var mapApp = await _context.AnnualReturns
+            // SAVE URL
+            var annualReturnApp = await _context.AnnualReturns
                 .FirstOrDefaultAsync(x => x.Id == applicationId);
-            if (mapApp != null)
+            if (annualReturnApp != null)
             {
-                mapApp.ObjectionLetterUrl = fileUrl;
+                annualReturnApp.ObjectionLetterUrl = fileUrl;
                 await _context.SaveChangesAsync();
             }
 
@@ -1130,7 +1129,7 @@ namespace RajFabAPI.Services
                 // EndDate = DateTime.TryParse(dto.EndDate, out var end) ? end : DateTime.Now.AddYears(1),
                 CertificateUrl = certificateUrl,
                 IssuedByUserId = userId,
-                IssuedAt = DateTime.TryParse(dto.IssuedAt, out var issuedAt) ? issuedAt : DateTime.Now,
+                IssuedAt = DateTime.Now,
                 Status = "PendingESign",
                 ModuleId = module.Id,
                 Remarks = dto.Remarks,
@@ -1157,11 +1156,16 @@ namespace RajFabAPI.Services
             return certificate.Id.ToString();
         }
 
-        private async Task<string> GenerateAnnualReturnCertificatePdf(AnnualReturn application, AnnualReturnCertificateRequestDto dto, string postName, string userName)
+        private async Task<string> GenerateAnnualReturnCertificatePdf(
+            AnnualReturn application,
+            AnnualReturnCertificateRequestDto dto,
+            string postName,
+            string userName)
         {
-            var fileName = $"plan_approval_certificate_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+            var fileName = $"annual_return_certificate_{DateTime.Now:yyyyMMddHHmmss}.pdf";
 
-            var EstFullData = await _estRegService.GetFactoryDetailsByFactoryRegistrationNumberAsync(application.FactoryRegistrationNumber);
+            var EstFullData = await _estRegService
+                .GetFactoryDetailsByFactoryRegistrationNumberAsync(application.FactoryRegistrationNumber);
 
             var webRootPath = _environment.WebRootPath;
             if (string.IsNullOrWhiteSpace(webRootPath))
@@ -1180,7 +1184,6 @@ namespace RajFabAPI.Services
             var boldFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD);
             var regularFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA);
 
-            var occupier = EstFullData.Factory.EmployerDetail;
             var factory = EstFullData.Factory;
 
             int totalWorkers = factory.NumberOfWorker ?? 0;
@@ -1199,7 +1202,7 @@ namespace RajFabAPI.Services
 
                 document.SetMargins(40, 40, 130, 40);
 
-                // ─── HEADER ──────────────────────────────────────────────────────────
+                // ─── HEADER ─────────────────────────────────────────────
                 var headerTable = new Table(new float[] { 90f, 320f, 90f })
                     .UseAllAvailableWidth()
                     .SetBorder(Border.NO_BORDER)
@@ -1227,95 +1230,71 @@ namespace RajFabAPI.Services
                     .SetBorder(Border.NO_BORDER)
                     .SetMarginBottom(2f);
                 topRow.AddCell(new Cell()
-                    .Add(new Paragraph($"Plan Application No.:-  {application.ApplicationNumber }")
+                    .Add(new Paragraph($"Application No.: {application.ApplicationNumber}")
                         .SetFont(boldFont).SetFontSize(10))
                     .SetBorder(Border.NO_BORDER));
                 topRow.AddCell(new Cell()
-                    .Add(new Paragraph($"Dated:-  {DateTime.Now.ToString("dd/MM/yyyy")}")
-                        .SetFont(boldFont).SetFontSize(10).SetTextAlignment(TextAlignment.RIGHT))
+                    .Add(new Paragraph($"Date: {DateTime.Now:dd/MM/yyyy}")
+                        .SetFont(boldFont).SetFontSize(10)
+                        .SetTextAlignment(TextAlignment.RIGHT))
                     .SetBorder(Border.NO_BORDER));
+
                 document.Add(topRow);
 
-                // ─── Factory name + address ───────────────────────────────────────────
-                if (factory != null)
+                // ─── FACTORY DETAILS ───────────────────────────────────
+                document.Add(new Paragraph(EstFullData.EstablishmentDetail.Name ?? "-")
+                    .SetFont(boldFont).SetFontSize(11));
+
+                var address = string.Join("\n", new[]
                 {
-                    document.Add(new Paragraph(EstFullData.EstablishmentDetail.Name ?? "-")
-                        .SetFont(boldFont).SetFontSize(11).SetMarginBottom(1f));
+                    $"{factory.AddressLine1}, {factory.AddressLine2}",
+                    $"{factory.Area}, {factory.TehsilName}, {factory.SubDivisionName}",
+                    $"{factory.DistrictName} - {factory.Pincode}"
+                });
 
-                    var line1 = string.Join(", ", new[] { factory.AddressLine1, factory.AddressLine2 }
-                        .Where(s => !string.IsNullOrWhiteSpace(s)));
-                    var line2 = string.Join(", ", new[] { factory.Area, factory.TehsilName, factory.SubDivisionName }
-                        .Where(s => !string.IsNullOrWhiteSpace(s)));
-                    var line3 = string.Join(", ", new[] { factory.DistrictName, factory.Pincode }
-                        .Where(s => !string.IsNullOrWhiteSpace(s)));
+                document.Add(new Paragraph(address)
+                    .SetFont(regularFont).SetFontSize(11).SetMarginBottom(8f));
 
-                    var fullAddress = string.Join("\n", new[] { line1, line2, line3 }
-                        .Where(s => !string.IsNullOrWhiteSpace(s)));
+                // ─── SUBJECT (FIXED) ───────────────────────────────────
+                document.Add(new Paragraph("Sub:- Approval of Annual Return")
+                    .SetFont(boldFont).SetFontSize(11).SetMarginBottom(3f));
 
-                    document.Add(new Paragraph(fullAddress)
-                        .SetFont(regularFont).SetFontSize(11).SetMarginBottom(8f));
-                }
-
-                // ─── Sub heading ──────────────────────────────────────────────────────
-                document.Add(new Paragraph("Sub:-  Approval of Factory Building drawings")
-                    .SetFont(boldFont).SetFontSize(11).SetMarginBottom(2f));
-                document.Add(new Paragraph("The details of your factory as per application, drawings and documents are shown below:-")
+                document.Add(new Paragraph(
+                        "The details of your factory as per application and documents are shown below:-")
                     .SetFont(regularFont).SetFontSize(11).SetMarginBottom(6f));
 
-                // ─── Details table ────────────────────────────────────────────────────
-                var blackBorder = new SolidBorder(new DeviceRgb(0, 0, 0), 0.75f);
-
-                Cell BlackCell(string text, PdfFont font, float size = 10f)
-                    => new Cell()
-                        .Add(new Paragraph(text ?? "-").SetFont(font).SetFontSize(size))
-                        .SetBorderTop(blackBorder).SetBorderBottom(blackBorder)
-                        .SetBorderLeft(blackBorder).SetBorderRight(blackBorder)
-                        .SetPadding(5f);
-
-                var detailsTable = new Table(new float[] { 150f, 350f })
+                // ─── DETAILS TABLE ────────────────────────────────────
+                var table = new Table(new float[] { 150f, 350f })
                     .UseAllAvailableWidth()
                     .SetMarginBottom(10f);
 
-                detailsTable.AddCell(BlackCell("Manufacturing Process", boldFont));
-                detailsTable.AddCell(BlackCell(factory.ManufacturingDetail ?? "-", regularFont));
-                detailsTable.AddCell(BlackCell("Type", boldFont));
-                detailsTable.AddCell(BlackCell("-", regularFont));
-                detailsTable.AddCell(BlackCell("Category", boldFont));
-                detailsTable.AddCell(BlackCell(factoryTypeName ?? "-", regularFont));
-                detailsTable.AddCell(BlackCell("Workers", boldFont));
-                detailsTable.AddCell(BlackCell(totalWorkers.ToString(), regularFont));
-
-                document.Add(detailsTable);
-
-                document.Add(new Paragraph(
-                        "Drawings of your factory are approved under Section 119 of The Occupational Safety Health and Working Conditions Code, 2020 with the following conditions:-")
-                    .SetFont(regularFont).SetFontSize(11).SetMarginBottom(4f));
-
-                var conditions = new[]
+                void AddRow(string key, string value)
                 {
-                    "Certificate of Stability obtained from a competent person shall be submitted as per OSH Code 2020 and the rules, regulations made there under.",
-                    "Disposal of the trade waste effluents shall be as per OSH Code 2020 and the rules, regulations made there under.",
-                    "Disposal of the waste from latrines & urinals shall be as per OSH Code 2020 and the rules, regulations made there under.",
-                    "Drinking water facilities should be provided as per OSH Code 2020 and the rules, regulations made there under.",
-                    "Fire fighting arrangement should be provided as per OSH Code 2020 and the rules, regulations made there under.",
-                };
+                    table.AddCell(new Cell().Add(new Paragraph(key).SetFont(boldFont)));
+                    table.AddCell(new Cell().Add(new Paragraph(value ?? "-")));
+                }
 
-                for (int i = 0; i < conditions.Length; i++)
-                    document.Add(new Paragraph($"{i + 1}. {conditions[i]}")
-                        .SetFont(regularFont).SetFontSize(11).SetMarginBottom(0f));
+                AddRow("Manufacturing Process", factory.ManufacturingDetail);
+                AddRow("Category", factoryTypeName);
+                AddRow("Workers", totalWorkers.ToString());
+                document.Add(table);
 
-                // ─── Footer disclaimer (fixed position) ───────────────────────────────
-                var pageWidth = pdf.GetDefaultPageSize().GetWidth();
+                // ─── DECLARATION ──────────────────────────────────────
                 document.Add(new Paragraph(
-                        "This is a computer generated certificate and bears scanned signature. No physical signature is required on this approval. You " +
-                        "can verify this approval by visiting www.rajfab.rajasthan.gov.in and entering Application No./ID after clicking the link for " +
-                        "verification on the page.")
-                    .SetFont(regularFont).SetFontSize(6.5f)
+                        "This certificate is issued based on the information furnished in the Annual Return. " +
+                        "In case any discrepancy is found, appropriate action may be taken as per applicable laws.")
+                    .SetFont(regularFont).SetFontSize(11).SetMarginBottom(20f));
+
+                // ─── FOOTER DISCLAIMER ───────────────────────────────
+                var pageWidth = pdf.GetDefaultPageSize().GetWidth();
+
+                document.Add(new Paragraph(
+                        "This is a computer generated certificate and bears scanned signature. No physical signature is required. " +
+                        "You can verify this document by visiting rajfab.rajasthan.gov.in.")
+                    .SetFont(regularFont).SetFontSize(7)
                     .SetFontColor(ColorConstants.GRAY)
                     .SetTextAlignment(TextAlignment.JUSTIFIED)
-                    .SetMultipliedLeading(1.1f)
-                    .SetFixedPosition(35, 8, pageWidth - 70));
-
+                    .SetFixedPosition(35, 10, pageWidth - 70));
             }
 
             return fileUrl;

@@ -111,9 +111,6 @@ namespace RajFabAPI.DTOs
         public string? Remarks { get; set; }
         public string StartDate { get; set; }
         public string EndDate { get; set; }
-        public string? Place { get; set; }
-        public string? Signature { get; set; }
-        public string? IssuedAt { get; set; }
     }
     
     public class AnnualReturnDocumentDto
