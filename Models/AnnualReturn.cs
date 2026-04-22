@@ -25,7 +25,7 @@ namespace RajFabAPI.Models
         [StringLength(500)]
         public string? ObjectionLetterUrl { get; set; } = string.Empty;
 
-        [StringLength(20)]
+        [StringLength(50)]
         public string Status { get; set; } = "Pending"; // Pending, Approved, Rejected
 
         public bool IsActive { get; set; } = true;

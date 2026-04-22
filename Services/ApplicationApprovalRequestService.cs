@@ -515,6 +515,39 @@ namespace RajFabAPI.Services
                             });
                         }
                     }
+                    else if (appRegistration.ApplicationTypeName == ApplicationTypeNames.AnnualReturn)
+                    {
+                        var annualReturn = _db.AnnualReturns
+                            .FirstOrDefault(x => x.Id == appRegistration.ApplicationId);
+
+                        if (annualReturn == null)
+                            continue;
+
+                        var estReg = _db.EstablishmentRegistrations
+                            .FirstOrDefault(x => x.RegistrationNumber == annualReturn.FactoryRegistrationNumber);
+
+                        var estDetails = _db.EstablishmentDetails
+                            .FirstOrDefault(x => x.Id == estReg.EstablishmentDetailId);
+
+                        // Optional: fetch worker count (if needed)
+                        // var factory = _db.FactoryDetails
+                        //     .FirstOrDefault(x => x.Id == annualReturn.FactoryId);
+
+                        // int totalWorkers = factory?.NumberOfWorker ?? 0;
+
+                        result.Add(new ApplicationApprovalDashboardDto
+                        {
+                            ApprovalRequestId = item.Id,
+                            ModuleId = appRegistration.ModuleId,
+                            ApplicationId = Guid.Parse(annualReturn.Id),
+                            CreatedDate = appRegistration.CreatedDate,
+                            ApplicationType = appRegistration.ApplicationTypeName,
+                            ApplicationTitle = estDetails?.EstablishmentName ?? "-",
+                            ApplicationRegistrationNumber = annualReturn.ApplicationNumber,
+                            Status = item.Status,
+                            TotalEmployees = 0
+                        });
+                    }
                     else if (
                         appRegistration.ApplicationTypeName == ApplicationTypeNames.FactoryLicense ||
                         appRegistration.ApplicationTypeName == ApplicationTypeNames.FactoryLicenseAmendment ||

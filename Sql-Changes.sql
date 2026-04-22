@@ -2332,3 +2332,7 @@ ADD
     ApplicationPDFUrl NVARCHAR(500) NOT NULL DEFAULT '',
     ObjectionLetterUrl NVARCHAR(500) NOT NULL DEFAULT '',
     Status NVARCHAR(20) NOT NULL DEFAULT 'Pending';
+
+
+ALTER TABLE AnnualReturns
+    ALTER COLUMN Status NVARCHAR(50);
