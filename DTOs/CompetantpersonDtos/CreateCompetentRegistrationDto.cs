@@ -64,6 +64,8 @@ public class CompetentRegistrationDetailsDto
 
 public class CompetentPersonDto
 {
+    public Guid? Id { get; set; }
+
     public string Name { get; set; } = null!;
     public string? FatherName { get; set; }
 
@@ -158,6 +160,12 @@ public class CompetentEquipmentDetailsDto
 
     public List<ApplicationHistory> ApplicationHistory { get; set; } = new();
     public List<Transaction> TransactionHistory { get; set; } = new();
+}
+
+public class CompetentPersonsDto
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; }
 }
 
 

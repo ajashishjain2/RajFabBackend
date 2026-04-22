@@ -1,12 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using RajFabAPI.Data;
-using RajFabAPI.DTOs;
 using RajFabAPI.DTOs.CompetantpersonDtos;
 using RajFabAPI.Models;
-using RajFabAPI.Models.BoilerModels;
 using RajFabAPI.Models.CompetentPerson;
 using RajFabAPI.Services.Interface;
-using System.Text.Json;
 
 namespace RajFabAPI.Services
 {
@@ -70,7 +67,7 @@ namespace RajFabAPI.Services
 
             return $"{prefix}{next:D4}";
         }
-        public async Task<string> SaveCompetentPersonAsync(  CreateCompetentRegistrationDto dto,  Guid userId,    string? type,   string? competentRegistrationNo)
+        public async Task<string> SaveCompetentPersonAsync(CreateCompetentRegistrationDto dto, Guid userId, string? type, string? competentRegistrationNo)
         {
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
@@ -108,7 +105,7 @@ namespace RajFabAPI.Services
                         throw new Exception("Approved registration not found.");
                 }
 
-                
+
 
                 var applicationNumber = await GenerateApplicationNumberAsync(type);
 
@@ -127,8 +124,8 @@ namespace RajFabAPI.Services
 
                 var validUpto = DateTime.Now.AddYears(renewalYears);
 
-             
-               
+
+
 
                 var registration = new CompetentPersonRegistration
                 {
@@ -167,7 +164,7 @@ namespace RajFabAPI.Services
 
                 await _dbcontext.SaveChangesAsync();
 
-               
+
 
                 if (dto.RegistrationType == "Institution" && dto.CompEstablishment != null)
                 {
@@ -196,7 +193,7 @@ namespace RajFabAPI.Services
                     _dbcontext.CompetantEstablishmentDetails.Add(establishment);
                 }
 
-              
+
 
                 if (dto.CompOccupier != null)
                 {
@@ -227,7 +224,7 @@ namespace RajFabAPI.Services
                     _dbcontext.CompetantOccupierDetails.Add(occupier);
                 }
 
-              
+
 
                 if (dto.Persons != null && dto.Persons.Any())
                 {
@@ -617,5 +614,69 @@ namespace RajFabAPI.Services
 
             return result;
         }
+
+
+        //public async Task<List<CompetentPersonsDto>> GetAllPersonsAsync()
+        //{
+        //    return await _dbcontext.CompetantPersonDetails
+        //        .Select(x => new CompetentPersonsDto
+        //        {
+        //            Id = x.Id,
+        //            Name = x.Name
+        //        })
+        //        .ToListAsync();
+        //}
+
+        public async Task<CompetentPersonDto?> GetPersonByIdAsync(Guid id)
+        {
+            return await _dbcontext.CompetantPersonDetails
+                .Select(x => new CompetentPersonDto
+                {
+                    Id = x.Id,
+                    Name = x.Name,
+                    FatherName = x.FatherName,
+                    DOB = x.DOB,
+                    Address = x.Address,
+                    Email = x.Email,
+                    Mobile = x.Mobile,
+                    Experience = x.Experience,
+                    Qualification = x.Qualification,
+                    Engineering = x.Engineering,
+                    PhotoPath = x.PhotoPath,
+                    SignPath = x.SignPath,
+                    AttachmentPath = x.AttachmentPath
+                })
+                 .FirstOrDefaultAsync(x => x.Id == id);
+        }
+
+        public async Task<List<CompetentPersonsDto>> GetAllPersonsAsync(Guid userId)
+        {
+            return await (from p in _dbcontext.CompetantPersonDetails
+                          join r in _dbcontext.CompetentPersonRegistrations
+                              on p.RegistrationId equals r.Id
+                          join a in _dbcontext.ApplicationRegistrations
+                              on r.ApplicationId equals a.ApplicationId
+                          where a.UserId == userId
+                          select new CompetentPersonsDto
+                          {
+                              Id = p.Id,
+                              Name = p.Name
+                          }).ToListAsync();
+        }
+
+        //public async Task<CompetentPersonsDto?> GetPersonByIdAsync(Guid id, Guid userId)
+        //{
+        //    return await (from p in _dbcontext.CompetantPersonDetails
+        //                  join r in _dbcontext.CompetentPersonRegistrations
+        //                      on p.RegistrationId equals r.Id
+        //                  join a in _dbcontext.ApplicationRegistrations
+        //                      on r.ApplicationId equals a.ApplicationId
+        //                  where p.Id == id && a.UserId == userId
+        //                  select new CompetentPersonsDto
+        //                  {
+        //                      Id = p.Id,
+        //                      Name = p.Name
+        //                  }).FirstOrDefaultAsync();
+        //}
     }
 }

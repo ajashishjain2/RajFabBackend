@@ -7,6 +7,7 @@ using System.Net;
 
 namespace RajFabAPI.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class CompetantPersonController : ControllerBase
@@ -113,6 +114,50 @@ namespace RajFabAPI.Controllers
             var result = await _service.GetAllAsync();
 
             return Ok(result);
+        }
+
+        //[HttpGet("getallperson")]
+        //public async Task<IActionResult> GetAllPersons()
+        //{
+        //    var data = await _service.GetAllPersonsAsync();
+
+        //    if (data == null || !data.Any())
+        //        return NotFound("No persons found");
+
+        //    return Ok(data);
+        //}
+
+
+        //[HttpGet("personby/{id}")]
+        //public async Task<IActionResult> GetPersonById(Guid id)   
+        //{
+        //    var data = await _service.GetPersonByIdAsync(id);
+
+        //    if (data == null)
+        //        return NotFound("Person not found");
+
+        //    return Ok(data);
+        //}
+
+        [HttpGet("getallperson")]
+        public async Task<IActionResult> GetAllPersons()
+        {
+            var userId = Guid.Parse(User.FindFirst("UserId")!.Value);
+
+            var data = await _service.GetAllPersonsAsync(userId);
+
+            return Ok(data);
+        }
+
+        [HttpGet("personby/{id}")]
+        public async Task<IActionResult> GetPersonById(Guid id)
+        {
+            var data = await _service.GetPersonByIdAsync(id);
+
+            if (data == null)
+                return NotFound("Person not found");
+
+            return Ok(data);
         }
 
     }
