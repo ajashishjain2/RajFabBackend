@@ -485,7 +485,7 @@ namespace RajFabAPI.Services
                 new PageBorderAndFooterEventHandler(bold, normal, DateOnly.FromDateTime(DateTime.Now)));
 
             using var doc = new Document(pdf);
-            doc.SetMargins(45, 40, 65, 40);
+            doc.SetMargins(45, 40, 110, 40);
 
             // ================= HEADER =================
             doc.Add(new Paragraph("Form-25")
@@ -609,31 +609,70 @@ namespace RajFabAPI.Services
             doc.Add(new Paragraph($"Creches: {w.creches}"));
             doc.Add(new Paragraph($"Ambulance: {w.ambulanceRoom}"));
             doc.Add(new Paragraph($"Safety Committee: {w.safetyCommittee}"));
+            doc.Add(new Paragraph($"Safety Officers: {w.safetyOfficers}"));
+            doc.Add(new Paragraph($"Medical Practitioners: {w.medicalPractitioners}"));
 
             // ================= INDUSTRIAL RELATIONS =================
             doc.Add(new Paragraph("E. Industrial Relations").SetFont(bold));
+
             var ir = data.industrialRelations;
 
             doc.Add(new Paragraph($"Works Committee: {ir.worksCommittee}"));
-            doc.Add(new Paragraph($"Strike: {ir.strike?.period}"));
+            doc.Add(new Paragraph($"Date: {ir.worksCommitteeDate}"));
+            doc.Add(new Paragraph($"Grievance: {ir.grievanceCommittee}"));
+            doc.Add(new Paragraph($"Unions: {ir.numberOfUnions}"));
+            doc.Add(new Paragraph($"Negotiation Union: {ir.negotiationUnion}"));
+            doc.Add(new Paragraph($"Negotiation Council: {ir.negotiationCouncil}"));
+
+            doc.Add(new Paragraph($"Discharged: {ir.discharged}, Dismissed: {ir.dismissed}, Retrenched: {ir.retrenched}, Terminated: {ir.terminated}"));
+
+            doc.Add(new Paragraph($"Strike → Period: {ir.strike?.period}, Mandays: {ir.strike.mandaysLost}, Money Lost: {ir.strike.moneyLost}"));
+            doc.Add(new Paragraph($"Lockout → Period: {ir.lockout.period}, Mandays: {ir.lockout.mandaysLost}, Money Lost: {ir.lockout.moneyLost}"));
+
+            doc.Add(new Paragraph($"Retrenchment → Persons: {ir.retrenchmentLayoff.personsRetrenched}, Payment: {ir.retrenchmentLayoff.paymentDetails}"));
 
             // ================= MATERNITY =================
             doc.Add(new Paragraph("F. Maternity").SetFont(bold));
             var m = data.maternity;
 
             doc.Add(new Paragraph($"Female Employees: {m.femaleEmployees}"));
+            doc.Add(new Paragraph($"Maternity Leave: {m.maternityLeave}"));
+            doc.Add(new Paragraph($"Medical Bonus: {m.medicalBonus}"));
+            doc.Add(new Paragraph($"Wage Deductions: {m.wageDeductions}"));
 
             // ================= BONUS =================
             doc.Add(new Paragraph("G. Bonus").SetFont(bold));
             var b = data.bonus;
 
             doc.Add(new Paragraph($"Employees Covered: {b.employeesCovered}"));
+            doc.Add(new Paragraph($"Total Amount: {b.totalAmount}"));
+            doc.Add(new Paragraph($"Paid Date: {b.paidDate}"));
 
             // ================= ACCIDENTS =================
             doc.Add(new Paragraph("H. Accidents").SetFont(bold));
             var a = data.accidents;
 
             doc.Add(new Paragraph($"Total Accidents: {a.totalAccidents}"));
+            doc.Add(new Paragraph($"Fatal Names: {a.fatalAccidentsNames}"));
+            doc.Add(new Paragraph($"Dangerous Occurrences: {a.dangerousOccurrences}"));
+            doc.Add(new Paragraph($"Notifiable Diseases: {a.notifiableDiseases}"));
+
+            // ================= ACCIDENT DETAILS =================
+            doc.Add(new Paragraph("Accident Details").SetFont(bold));
+
+            Table ad = new Table(3).UseAllAvailableWidth();
+            ad.AddHeaderCell("Description");
+            ad.AddHeaderCell("Mandays Lost");
+            ad.AddHeaderCell("Production Lost");
+
+            foreach (var d in data.accidentDetails)
+            {
+                ad.AddCell(Safe(d.description));
+                ad.AddCell(Safe(d.mandaysLost));
+                ad.AddCell(Safe(d.productionLost));
+            }
+
+            doc.Add(ad);
 
             // ================= CLOSE =================
             doc.Close();
