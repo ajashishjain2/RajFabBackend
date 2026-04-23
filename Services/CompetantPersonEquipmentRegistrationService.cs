@@ -236,6 +236,14 @@ namespace RajFabAPI.Services
             var equipments = await _dbcontext.CompetentPersonEquipments
                 .Where(e => e.EquipmentRegistrationId == x.Id)
                 .ToListAsync();
+            
+            var personId = equipments
+                .Select(e => e.CompetentPersonId)
+                .FirstOrDefault();
+
+            // 👇 Fetch that person
+            var person = await _dbcontext.CompetantPersonDetails
+                .FirstOrDefaultAsync(e => e.Id == personId);
 
             var applicationHistory = await _dbcontext.ApplicationHistories
                 .AsNoTracking()
@@ -247,14 +255,35 @@ namespace RajFabAPI.Services
                 .AsNoTracking()
                 .Where(t => t.ApplicationId == applicationId)
                 .OrderByDescending(t => t.CreatedAt)
-                .ToListAsync();
+                .ToListAsync();            
 
             return new CompetentEquipmentDetailsDto
             {
                 ApplicationId = x.ApplicationId,
                 CompetentRegistrationNo = x.CompetentRegistrationNo,
                 CompetentEquipmentRegistrationNo = x.CompetentEquipmentRegistrationNo,
+                CompetentPersonDetails = person == null ? null : new CompetentPersonDto
+                {
+                    Id = person.Id,
+                    Name = person.Name,
+                    Email = person.Email,
 
+                    // Name = p.Name,
+                    FatherName = person.FatherName,
+
+                    DOB = person.DOB,
+                    Address = person.Address,
+
+                    Mobile = person.Mobile,
+
+                    Experience = person.Experience,
+                    Qualification = person.Qualification,
+                    Engineering = person.Engineering,
+
+                    PhotoPath = person.PhotoPath,
+                    SignPath = person.SignPath,
+                    AttachmentPath = person.AttachmentPath
+                },
                 Type = x.Type,
                 Status = x.Status,
                 Version = x.Version,
@@ -263,6 +292,7 @@ namespace RajFabAPI.Services
                 Equipments = equipments.Select(e => new CompetentEquipmentDto
                 {
                     CompetentPersonId = e.CompetentPersonId,
+
                     EquipmentType = e.EquipmentType,
                     EquipmentName = e.EquipmentName,
                     IdentificationNumber = e.IdentificationNumber,
