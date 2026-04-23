@@ -884,8 +884,13 @@ namespace RajFabAPI.Services
                 .Where(t => t.ApplicationId == applicationId)
                 .OrderByDescending(t => t.CreatedAt)
                 .ToListAsync();
+            var applicationHistory = await _dbcontext.Set<ApplicationHistory>()
+                .AsNoTracking()
+                .Where(t => t.ApplicationId == applicationId)
+                .OrderByDescending(t => t.ActionDate)
+                .ToListAsync();
 
-            return MapToDto(record, objectionLetter?.FileUrl, certificate?.CertificateUrl, transactionHistory);
+            return MapToDto(record, objectionLetter?.FileUrl, certificate?.CertificateUrl, transactionHistory, applicationHistory);
         }
 
 
