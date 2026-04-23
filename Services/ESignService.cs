@@ -1160,6 +1160,10 @@ namespace RajFabAPI.Services
                     var data = await _commencementCessationService.GetByIdAsync(applicationId);
                     await _commencementCessationService.GenerateCommencementCessationPdf(data);
                 }
+                else if (Module.Name == ApplicationTypeNames.AnnualReturn)
+                {
+                    var filePath = await _annualReturnService.GenerateAnnualReturnPdfAsync(applicationId);
+                }
                 else if (Module.Name == ApplicationTypeNames.BoilerRegistration)
                 {
                     await _boilerRegistrationService.GenerateBoilerApplicationPdfAsync(applicationId);
@@ -1193,6 +1197,5 @@ namespace RajFabAPI.Services
                 //return BuildErrorRedirect("Unexpected server error");
             }
         }
-
     }
 }

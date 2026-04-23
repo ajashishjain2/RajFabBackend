@@ -422,6 +422,7 @@ namespace RajFabAPI.Services
             return new AnnualReturnDto
             {
                 Id = annualReturn.Id,
+                Status = annualReturn.Status,
                 FactoryRegistrationNumber = annualReturn.FactoryRegistrationNumber,
                 IsActive = annualReturn.IsActive,
                 FormData = JsonDocument.Parse(annualReturn.FormData ?? "{}").RootElement,
@@ -442,6 +443,23 @@ namespace RajFabAPI.Services
             if (annualReturn == null)
                 throw new Exception("Annual return not found");
 
+            var raw = annualReturn.FormData;
+            string json;
+
+            if (raw.Trim().StartsWith("\""))
+                json = JsonSerializer.Deserialize<string>(raw);
+            else
+                json = raw;
+
+            var data = JsonSerializer.Deserialize<AnnualReturnFormData>(json,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+            if (data == null)
+                throw new Exception("Invalid JSON");
+
+            string Safe(string v) => string.IsNullOrWhiteSpace(v) ? "—" : v;
+
+            // 📁 File setup
             var folderName = "annual-return-forms";
             var folderPath = Path.Combine(_environment.WebRootPath, folderName);
             Directory.CreateDirectory(folderPath);
@@ -450,345 +468,214 @@ namespace RajFabAPI.Services
             var filePath = Path.Combine(folderPath, fileName);
 
             var httpContext = _httpContextAccessor.HttpContext
-                    ?? throw new InvalidOperationException("HTTP context unavailable");
+                ?? throw new InvalidOperationException("HTTP context unavailable");
 
             var request = httpContext.Request;
             var baseUrl = _config["BaseUrl"] ?? $"{request.Scheme}://{request.Host}";
-
-            var fileUrl = $"{baseUrl}/annual-return-forms/{fileName}";
+            var fileUrl = $"{baseUrl}/{folderName}/{fileName}";
 
             using var writer = new PdfWriter(filePath);
             using var pdf = new PdfDocument(writer);
 
-            var boldFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD);
-            var regularFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA);
+            var bold = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD);
+            var normal = PdfFontFactory.CreateFont(StandardFonts.HELVETICA);
 
+            // ✅ Footer + border
             pdf.AddEventHandler(PdfDocumentEvent.END_PAGE,
-                new PageBorderAndFooterEventHandler(
-                    boldFont, regularFont, DateOnly.FromDateTime(DateTime.Now)));
+                new PageBorderAndFooterEventHandler(bold, normal, DateOnly.FromDateTime(DateTime.Now)));
 
-            using var document = new Document(pdf);
-            document.SetMargins(45, 40, 65, 40);
+            using var doc = new Document(pdf);
+            doc.SetMargins(45, 40, 110, 40);
 
-            // ─────────────────── HEADER ───────────────────
-            document.Add(new Paragraph("Form-25")
-                .SetFont(boldFont).SetFontSize(13)
+            // ================= HEADER =================
+            doc.Add(new Paragraph("Form-25")
+                .SetFont(bold).SetFontSize(13)
                 .SetTextAlignment(TextAlignment.CENTER));
 
-            document.Add(new Paragraph("(See rule 52)")
-                .SetFont(boldFont).SetFontSize(11)
+            doc.Add(new Paragraph("(See rule 52)")
+                .SetFont(bold).SetFontSize(11)
                 .SetTextAlignment(TextAlignment.CENTER));
 
-            document.Add(new Paragraph("UNIFIED ANNUAL RETURN FORM FOR THE YEAR ENDING\u2026\u2026\u2026.")
-                .SetFont(boldFont).SetFontSize(11)
+            doc.Add(new Paragraph("UNIFIED ANNUAL RETURN FORM")
+                .SetFont(bold).SetFontSize(11)
                 .SetTextAlignment(TextAlignment.CENTER)
                 .SetUnderline()
                 .SetMarginBottom(8));
 
-            // Instructions box
-            var instrTable = new Table(new float[] { 1f }).UseAllAvailableWidth()
+            // ================= INSTRUCTION BOX =================
+            var instrTable = new Table(1).UseAllAvailableWidth()
                 .SetBorder(new SolidBorder(ColorConstants.BLACK, 1));
 
             var instrCell = new Cell().SetBorder(Border.NO_BORDER).SetPadding(6);
-            instrCell.Add(new Paragraph(
-                "Single Integrated Return to be filed On-line under the Occupational Safety, Health and Working Conditions Code, 2020, " +
-                "the Code on Industrial Relations, 2020, the Code on Social Security, 2020, and the Code on Wages, 2019")
-                .SetFont(boldFont).SetFontSize(9).SetTextAlignment(TextAlignment.CENTER));
 
-            instrCell.Add(new Paragraph("Instructions to fill up the Annual Return")
-                .SetFont(boldFont).SetFontSize(10).SetTextAlignment(TextAlignment.CENTER).SetUnderline().SetMarginTop(4));
+            instrCell.Add(new Paragraph("Single Integrated Return under Labour Codes")
+                .SetFont(bold).SetFontSize(9).SetTextAlignment(TextAlignment.CENTER));
 
             string[] instructions =
             {
-                "This return is to be filled-up and furnished on or before 28\u1d57\u02b0 or 29\u1d57\u02b0 February every year.",
-                "The return has two parts i.e. Part-I to be filled up by all establishments.",
-                "Part-II to be filled-up by the establishments who are a Mine only in addition to Part-I.",
-                "The terms Establishment and Mines shall have the same meaning as under the Occupational Safety, Health and Working Conditions Code, 2020.",
-                "This return is to be filled-up in case of Contractor or manpower supplier who have engaged more than 50 workers and in case of Mines even if there is one worker employed in the relevant period."
-            };
+        "File before end of February every year.",
+        "Part-I for all establishments.",
+        "Part-II only for Mines.",
+        "Definitions as per OSH Code.",
+        "Mandatory for contractors >50 workers."
+    };
 
             for (int i = 0; i < instructions.Length; i++)
             {
-                instrCell.Add(new Paragraph($"({i + 1})   {instructions[i]}")
-                    .SetFont(regularFont).SetFontSize(9).SetMarginLeft(10));
+                instrCell.Add(new Paragraph($"({i + 1}) {instructions[i]}")
+                    .SetFont(normal).SetFontSize(9));
             }
 
             instrTable.AddCell(instrCell);
-            document.Add(instrTable);
-            document.Add(new Paragraph(" ").SetFontSize(4));
+            doc.Add(instrTable);
 
-            // ─────────────────── PART I HEADING ───────────────────
-            document.Add(new Paragraph("Applicable to All Establishments - Part-I")
-                .SetFont(boldFont).SetFontSize(10)
+            // ================= PART I =================
+            doc.Add(new Paragraph("Applicable to All Establishments - Part-I")
+                .SetFont(bold)
                 .SetBackgroundColor(new DeviceRgb(230, 230, 230))
                 .SetPadding(3));
 
-            document.Add(new Paragraph("A. General Information:")
-                .SetFont(boldFont).SetFontSize(10).SetPadding(2));
+            // ================= GENERAL =================
+            doc.Add(new Paragraph("A. General Information").SetFont(bold));
 
-            // General Information table
-            var generalTable = new Table(new float[] { 30f, 120f, 200f, 170f })
-                .UseAllAvailableWidth()
-                .SetBorder(new SolidBorder(ColorConstants.BLACK, 0.5f));
+            Table table = new Table(2).UseAllAvailableWidth();
 
-            Cell GH(string text) => new Cell()
-                .Add(new Paragraph(text).SetFont(boldFont).SetFontSize(9))
-                .SetBackgroundColor(new DeviceRgb(240, 240, 240))
-                .SetBorder(new SolidBorder(ColorConstants.BLACK, 0.5f))
-                .SetPadding(4);
-
-            Cell GC(string text, PdfFont font = null, int colspan = 1) =>
-                new Cell(1, colspan)
-                    .Add(new Paragraph(text ?? "—").SetFont(font ?? regularFont).SetFontSize(9))
-                    .SetBorder(new SolidBorder(ColorConstants.BLACK, 0.5f))
-                    .SetPadding(4);
-
-            generalTable.AddHeaderCell(GH("Sl.\nNo."));
-            generalTable.AddHeaderCell(GH("Field"));
-            generalTable.AddHeaderCell(GH("Value"));
-            generalTable.AddHeaderCell(GH("Instructions for filling the column"));
-
-            // Dummy data rows
-            var generalRows = new (string sl, string field, string value, string instruction)[]
+            void Row(string k, string v)
             {
-                ("1",  "Labour Identification Number", "EPFO1234567890",                    "EPFO, ESIC, MCA, MoLE (LIN)"),
-                ("2",  "Period of the Return",         "From: 01-01-2024   To: 31-12-2024", "Period should be calendar year"),
-                ("3",  "Name of the Establishment",   "Rajasthan Model Factory Pvt. Ltd.",  ""),
-                ("4",  "Email ID",                     "factory@example.com",                ""),
-                ("5",  "Telephone No.",                "0141-2345678",                       ""),
-                ("6",  "Mobile number",                "9876543210",                         ""),
-                ("7",  "Premise name",                 "Plot No. 12, Industrial Area",      ""),
-                ("8",  "Sub-locality",                 "Sitapura",                           ""),
-                ("9",  "District",                     "Jaipur",                             ""),
-                ("10", "State",                        "Rajasthan",                          ""),
-                ("11", "Pin code",                     "302022",                             ""),
-                ("12", "Geo Co-ordinates",             "26.8505° N, 75.8069° E",            ""),
-            };
-
-            foreach (var row in generalRows)
-            {
-                generalTable.AddCell(GC(row.sl, boldFont));
-                generalTable.AddCell(GC(row.field, boldFont));
-                generalTable.AddCell(GC(row.value));
-                generalTable.AddCell(GC(row.instruction));
+                table.AddCell(new Cell().Add(new Paragraph(k).SetFont(bold)));
+                table.AddCell(new Cell().Add(new Paragraph(Safe(v)).SetFont(normal)));
             }
 
-            // B(a) and B(b)
-            generalTable.AddCell(GC("B(a).", boldFont));
-            generalTable.AddCell(GC("Hours of Work in a day", boldFont));
-            generalTable.AddCell(GC("8 Hours"));
-            generalTable.AddCell(GC(""));
+            Row("Factory Registration", data.factoryRegistrationNumber);
+            Row("LIN", data.lin);
+            Row("Establishment", data.establishmentName);
+            Row("Email", data.email);
+            Row("Mobile", data.mobile);
+            Row("Telephone", data.telephone);
+            Row("District", data.district);
+            Row("State", data.state);
+            Row("Pincode", data.pincode);
+            Row("Premise", data.premiseName);
+            Row("Sub Locality", data.subLocality);
+            Row("Geo", data.geoCoordinates);
+            Row("Period", $"{data.periodFrom} to {data.periodTo}");
+            Row("Hours/Day", data.hoursPerDay);
+            Row("Shifts", data.numberOfShifts);
 
-            generalTable.AddCell(GC("B(b).", boldFont));
-            generalTable.AddCell(GC("Number of Shifts", boldFont));
-            generalTable.AddCell(GC("2"));
-            generalTable.AddCell(GC(""));
+            doc.Add(table);
 
-            document.Add(generalTable);
-            document.Add(new Paragraph(" ").SetFontSize(4));
+            // ================= MANPOWER =================
+            doc.Add(new Paragraph("B. Manpower").SetFont(bold));
 
-            // ─────────────────── SECTION C ───────────────────
-            document.Add(new Paragraph("C. Details of Manpower Deployed")
-                .SetFont(boldFont).SetFontSize(10)
-                .SetBackgroundColor(new DeviceRgb(230, 230, 230))
-                .SetPadding(3));
+            Table mp = new Table(4).UseAllAvailableWidth();
 
-            // Complex manpower table
-            var manpowerTable = new Table(new float[] { 90f, 35f, 35f, 40f, 30f, 35f, 35f, 40f, 30f, 35f })
-                .UseAllAvailableWidth()
-                .SetBorder(new SolidBorder(ColorConstants.BLACK, 0.5f));
-
-            Cell MC(string text, PdfFont font = null, int rowspan = 1, int colspan = 1, bool center = false) =>
-                new Cell(rowspan, colspan)
-                    .Add(new Paragraph(text ?? "").SetFont(font ?? regularFont).SetFontSize(8)
-                        .SetTextAlignment(center ? TextAlignment.CENTER : TextAlignment.LEFT))
-                    .SetBorder(new SolidBorder(ColorConstants.BLACK, 0.5f))
-                    .SetPadding(3)
-                    .SetVerticalAlignment(VerticalAlignment.MIDDLE);
-
-            Cell MH(string text, int rowspan = 1, int colspan = 1) =>
-                new Cell(rowspan, colspan)
-                    .Add(new Paragraph(text ?? "").SetFont(boldFont).SetFontSize(8).SetTextAlignment(TextAlignment.CENTER))
-                    .SetBackgroundColor(new DeviceRgb(240, 240, 240))
-                    .SetBorder(new SolidBorder(ColorConstants.BLACK, 0.5f))
-                    .SetPadding(3)
-                    .SetVerticalAlignment(VerticalAlignment.MIDDLE);
-
-            // Row 1: header group
-            manpowerTable.AddHeaderCell(MH("Details", 2));
-            manpowerTable.AddHeaderCell(MH("Directly employed", 1, 4));
-            manpowerTable.AddHeaderCell(MH("Employed through Contractor", 1, 4));
-            manpowerTable.AddHeaderCell(MH("Grand\nTotal", 2));
-
-            // Row 2: skill sub-headers
-            manpowerTable.AddHeaderCell(MH("Highly\nSkilled"));
-            manpowerTable.AddHeaderCell(MH("Skilled"));
-            manpowerTable.AddHeaderCell(MH("Semi-\nSkilled"));
-            manpowerTable.AddHeaderCell(MH("Un-\nSkilled"));
-            manpowerTable.AddHeaderCell(MH("Highly\nSkilled"));
-            manpowerTable.AddHeaderCell(MH("Skilled"));
-            manpowerTable.AddHeaderCell(MH("Semi-\nSkilled"));
-            manpowerTable.AddHeaderCell(MH("Un-\nSkilled"));
-
-            // Sub-header row: Male/Female/Transgender/Total under each skill
-            manpowerTable.AddCell(MH("Skill Category"));
-            for (int g = 0; g < 8; g++)
-                manpowerTable.AddCell(MH("M / F / T / Total"));
-            manpowerTable.AddCell(MH(""));
-
-            // Data rows
-            var manpowerRows = new[]
+            void MPRow(string title, dynamic d)
             {
-                "(i) Maximum No. of employees employed in the establishment in any day during the year",
-                "(ii) Average No. of employees employed in the establishment during the year",
-                "(iii) Migrant Worker out of (ii) above",
-                "(iv) Number of fixed term employee engaged",
-            };
-
-            foreach (var rowLabel in manpowerRows)
-            {
-                manpowerTable.AddCell(MC(rowLabel, boldFont));
-                for (int col = 0; col < 8; col++)
-                    manpowerTable.AddCell(MC("5 / 2 / 0 / 7", center: true));
-                manpowerTable.AddCell(MC("56", center: true));
+                mp.AddCell(title);
+                mp.AddCell($"Direct: M:{d.direct.male} F:{d.direct.female} T:{d.direct.transgender} Tot:{d.direct.total}");
+                mp.AddCell($"Contract: M:{d.contractor.male} F:{d.contractor.female} T:{d.contractor.transgender} Tot:{d.contractor.total}");
+                mp.AddCell($"Grand: {d.grandTotal}");
             }
 
-            document.Add(manpowerTable);
-            document.Add(new Paragraph(" ").SetFontSize(4));
+            MPRow("Max Employees", data.manpower.maxEmployees);
+            MPRow("Avg Employees", data.manpower.avgEmployees);
+            MPRow("Migrant", data.manpower.migrantWorkers);
+            MPRow("Fixed Term", data.manpower.fixedTerm);
 
-            // ─────────────────── SECTION D ───────────────────
-            document.Add(new Paragraph("D. Details of contractors engaged in the Establishment:")
-                .SetFont(boldFont).SetFontSize(10)
-                .SetBackgroundColor(new DeviceRgb(230, 230, 230))
-                .SetPadding(3));
+            doc.Add(mp);
 
-            var contractorTable = new Table(new float[] { 40f, 280f, 200f })
-                .UseAllAvailableWidth()
-                .SetBorder(new SolidBorder(ColorConstants.BLACK, 0.5f));
+            // ================= CONTRACTORS =================
+            doc.Add(new Paragraph("C. Contractors").SetFont(bold));
 
-            Cell DH(string text) => new Cell()
-                .Add(new Paragraph(text).SetFont(boldFont).SetFontSize(9).SetTextAlignment(TextAlignment.CENTER))
-                .SetBackgroundColor(new DeviceRgb(240, 240, 240))
-                .SetBorder(new SolidBorder(ColorConstants.BLACK, 0.5f))
-                .SetPadding(4);
+            Table ct = new Table(3).UseAllAvailableWidth();
+            ct.AddHeaderCell("Name");
+            ct.AddHeaderCell("LIN");
+            ct.AddHeaderCell("Labour");
 
-            Cell DC(string text, bool center = false) => new Cell()
-                .Add(new Paragraph(text ?? "—").SetFont(regularFont).SetFontSize(9)
-                    .SetTextAlignment(center ? TextAlignment.CENTER : TextAlignment.LEFT))
-                .SetBorder(new SolidBorder(ColorConstants.BLACK, 0.5f))
-                .SetPadding(4);
-
-            contractorTable.AddHeaderCell(DH("Sl. No."));
-            contractorTable.AddHeaderCell(DH("Name with LIN of the Contractor"));
-            contractorTable.AddHeaderCell(DH("No. of Contract Labour Engaged"));
-
-            contractorTable.AddCell(DC("1", true));
-            contractorTable.AddCell(DC("ABC Contractors Pvt. Ltd. (LIN: CTR9988776655)"));
-            contractorTable.AddCell(DC("25", true));
-
-            contractorTable.AddCell(DC("2", true));
-            contractorTable.AddCell(DC("XYZ Manpower Services (LIN: CTR1122334455)"));
-            contractorTable.AddCell(DC("18", true));
-
-            document.Add(contractorTable);
-            document.Add(new Paragraph(" ").SetFontSize(4));
-
-            // ─────────────────── SECTION E ───────────────────
-            document.Add(new Paragraph("E. Details of various Health and Welfare Amenities provided.")
-                .SetFont(boldFont).SetFontSize(10)
-                .SetBackgroundColor(new DeviceRgb(230, 230, 230))
-                .SetPadding(3));
-
-            var welfareTable = new Table(new float[] { 30f, 200f, 150f, 140f })
-                .UseAllAvailableWidth()
-                .SetBorder(new SolidBorder(ColorConstants.BLACK, 0.5f));
-
-            Cell WH(string text) => new Cell()
-                .Add(new Paragraph(text).SetFont(boldFont).SetFontSize(9))
-                .SetBackgroundColor(new DeviceRgb(240, 240, 240))
-                .SetBorder(new SolidBorder(ColorConstants.BLACK, 0.5f))
-                .SetPadding(4);
-
-            Cell WC(string text, PdfFont font = null) => new Cell()
-                .Add(new Paragraph(text ?? "—").SetFont(font ?? regularFont).SetFontSize(9))
-                .SetBorder(new SolidBorder(ColorConstants.BLACK, 0.5f))
-                .SetPadding(4);
-
-            welfareTable.AddHeaderCell(WH("Sl.\nNo."));
-            welfareTable.AddHeaderCell(WH("Nature of various welfare amenities provided"));
-            welfareTable.AddHeaderCell(WH("Statutory (specify the statute)"));
-            welfareTable.AddHeaderCell(WH("Instructions for filling"));
-
-            var welfareRows = new (string, string, string, string)[]
+            foreach (var c in data.contractors)
             {
-                ("1", "Whether facility of Canteen provided (as per section 24(v) of OSH Code, 2020)", "Tick yes or no in the box\nYes", "Applicable to all establishments where in hundred or more worker including contract labour were ordinarily employed"),
-                ("2", "Crèches (as per section 67 of Code on Social Security Code, 2020 and Section 24 of the OSH Code 2020)", "Tick yes or no in the box\nNo", "Applicable to all establishments where fifty or more workers are employed"),
-                ("3", "Ambulance Room (as per section 24(2)(i) of OSH Code, 2020)", "Tick yes or no in the box\nYes", "Applicable to mine, building and other construction work wherein more than five hundred workers are ordinarily employed"),
-                ("4", "Safety Committee (as per Section 22(1) of OSH Code, 2020.", "Tick yes or no in the box\nYes", "Applicable to establishments and factories employing 500 workers or more, factory carrying on hazardous process and BoCW employing 250 workers or more, and mines employing 100 or more workers."),
-                ("5", "Safety Officer (as per section 22(2) of OSH Code, 2020)", "No. of safety officers appointed\n2", "In case of mine 100 or more workers and in case of BoCW 250 or more workers are ordinarily employed."),
-                ("6", "Qualified Medical Practitioner (as per Section 12 (2) of OSH Code 2020.", "No. of Qualified Medical Practitioner appointed.\n1", "There is no specification for minimum number of Qualified Medical Practitioner employed in establishment. However, this detail is required to have data on occupational health."),
-            };
-
-            foreach (var row in welfareRows)
-            {
-                welfareTable.AddCell(WC(row.Item1, boldFont));
-                welfareTable.AddCell(WC(row.Item2, boldFont));
-                welfareTable.AddCell(WC(row.Item3));
-                welfareTable.AddCell(WC(row.Item4));
+                ct.AddCell(Safe(c.contractorName));
+                ct.AddCell(Safe(c.linNo));
+                ct.AddCell(Safe(c.labourCount));
             }
 
-            document.Add(welfareTable);
-            document.Add(new Paragraph(" ").SetFontSize(4));
+            doc.Add(ct);
 
-            // ─────────────────── SECTION F ───────────────────
-            document.Add(new Paragraph("F. The Industrial Relations:")
-                .SetFont(boldFont).SetFontSize(10)
-                .SetBackgroundColor(new DeviceRgb(230, 230, 230))
-                .SetPadding(3));
+            // ================= WELFARE =================
+            doc.Add(new Paragraph("D. Welfare").SetFont(bold));
+            var w = data.healthWelfare;
 
-            var irTable = new Table(new float[] { 30f, 340f, 80f, 170f })
-                .UseAllAvailableWidth()
-                .SetBorder(new SolidBorder(ColorConstants.BLACK, 0.5f));
+            doc.Add(new Paragraph($"Canteen: {w.canteen}"));
+            doc.Add(new Paragraph($"Creches: {w.creches}"));
+            doc.Add(new Paragraph($"Ambulance: {w.ambulanceRoom}"));
+            doc.Add(new Paragraph($"Safety Committee: {w.safetyCommittee}"));
+            doc.Add(new Paragraph($"Safety Officers: {w.safetyOfficers}"));
+            doc.Add(new Paragraph($"Medical Practitioners: {w.medicalPractitioners}"));
 
-            Cell FH(string text) => new Cell()
-                .Add(new Paragraph(text).SetFont(boldFont).SetFontSize(9))
-                .SetBackgroundColor(new DeviceRgb(240, 240, 240))
-                .SetBorder(new SolidBorder(ColorConstants.BLACK, 0.5f))
-                .SetPadding(4);
+            // ================= INDUSTRIAL RELATIONS =================
+            doc.Add(new Paragraph("E. Industrial Relations").SetFont(bold));
 
-            Cell FC(string text, PdfFont font = null) => new Cell()
-                .Add(new Paragraph(text ?? "—").SetFont(font ?? regularFont).SetFontSize(9))
-                .SetBorder(new SolidBorder(ColorConstants.BLACK, 0.5f))
-                .SetPadding(4);
+            var ir = data.industrialRelations;
 
-            irTable.AddHeaderCell(FH(""));
-            irTable.AddHeaderCell(FH(""));
-            irTable.AddHeaderCell(FH(""));
-            irTable.AddHeaderCell(FH("Instructions for filling"));
+            doc.Add(new Paragraph($"Works Committee: {ir.worksCommittee}"));
+            doc.Add(new Paragraph($"Date: {ir.worksCommitteeDate}"));
+            doc.Add(new Paragraph($"Grievance: {ir.grievanceCommittee}"));
+            doc.Add(new Paragraph($"Unions: {ir.numberOfUnions}"));
+            doc.Add(new Paragraph($"Negotiation Union: {ir.negotiationUnion}"));
+            doc.Add(new Paragraph($"Negotiation Council: {ir.negotiationCouncil}"));
 
-            var irRows = new (string sl, string question, string answer, string instruction)[]
+            doc.Add(new Paragraph($"Discharged: {ir.discharged}, Dismissed: {ir.dismissed}, Retrenched: {ir.retrenched}, Terminated: {ir.terminated}"));
+
+            doc.Add(new Paragraph($"Strike → Period: {ir.strike?.period}, Mandays: {ir.strike.mandaysLost}, Money Lost: {ir.strike.moneyLost}"));
+            doc.Add(new Paragraph($"Lockout → Period: {ir.lockout.period}, Mandays: {ir.lockout.mandaysLost}, Money Lost: {ir.lockout.moneyLost}"));
+
+            doc.Add(new Paragraph($"Retrenchment → Persons: {ir.retrenchmentLayoff.personsRetrenched}, Payment: {ir.retrenchmentLayoff.paymentDetails}"));
+
+            // ================= MATERNITY =================
+            doc.Add(new Paragraph("F. Maternity").SetFont(bold));
+            var m = data.maternity;
+
+            doc.Add(new Paragraph($"Female Employees: {m.femaleEmployees}"));
+            doc.Add(new Paragraph($"Maternity Leave: {m.maternityLeave}"));
+            doc.Add(new Paragraph($"Medical Bonus: {m.medicalBonus}"));
+            doc.Add(new Paragraph($"Wage Deductions: {m.wageDeductions}"));
+
+            // ================= BONUS =================
+            doc.Add(new Paragraph("G. Bonus").SetFont(bold));
+            var b = data.bonus;
+
+            doc.Add(new Paragraph($"Employees Covered: {b.employeesCovered}"));
+            doc.Add(new Paragraph($"Total Amount: {b.totalAmount}"));
+            doc.Add(new Paragraph($"Paid Date: {b.paidDate}"));
+
+            // ================= ACCIDENTS =================
+            doc.Add(new Paragraph("H. Accidents").SetFont(bold));
+            var a = data.accidents;
+
+            doc.Add(new Paragraph($"Total Accidents: {a.totalAccidents}"));
+            doc.Add(new Paragraph($"Fatal Names: {a.fatalAccidentsNames}"));
+            doc.Add(new Paragraph($"Dangerous Occurrences: {a.dangerousOccurrences}"));
+            doc.Add(new Paragraph($"Notifiable Diseases: {a.notifiableDiseases}"));
+
+            // ================= ACCIDENT DETAILS =================
+            doc.Add(new Paragraph("Accident Details").SetFont(bold));
+
+            Table ad = new Table(3).UseAllAvailableWidth();
+            ad.AddHeaderCell("Description");
+            ad.AddHeaderCell("Mandays Lost");
+            ad.AddHeaderCell("Production Lost");
+
+            foreach (var d in data.accidentDetails)
             {
-                ("1",  "Is the Works Committee has been functioning. (section 3 of IR Code, 2020)", "Yes", "Industrial establishment in which 100 or more workers are employed"),
-                ("(a)", "Date of its constitution.", "15-03-2022", ""),
-                ("2",  "Whether the Grievance Redressal Committee constituted (section 4 of IR Code, 2020)", "Yes", "Industrial establishment employing 20 or more workers are employed"),
-                ("3",  "Number of Unions in the establishments.", "2", ""),
-                ("4",  "Whether any negotiation union exist (Section 14 of IR Code, 2020)", "Yes", ""),
-                ("5",  "Whether any negotiating council is constituted (Section 14 of IR Code, 2020)", "No", ""),
-                ("6",  "Number of workers discharged, dismissed, retrenched or whose services were terminated during the year: Discharged: 2, Dismissed: 1, Retrenched: 3, Terminated or Removed: 1, Grand Total: 7", "", ""),
-                ("7",  "Man-days lost during the year on account of", "", ""),
-            };
-
-            foreach (var row in irRows)
-            {
-                irTable.AddCell(FC(row.sl, boldFont));
-                irTable.AddCell(FC(row.question));
-                irTable.AddCell(FC(row.answer, boldFont));
-                irTable.AddCell(FC(row.instruction));
+                ad.AddCell(Safe(d.description));
+                ad.AddCell(Safe(d.mandaysLost));
+                ad.AddCell(Safe(d.productionLost));
             }
 
-            document.Add(irTable);
+            doc.Add(ad);
 
-            document.Close();
+            // ================= CLOSE =================
+            doc.Close();
 
             annualReturn.ApplicationPDFUrl = fileUrl;
             await _context.SaveChangesAsync();
@@ -1414,21 +1301,6 @@ namespace RajFabAPI.Services
                 int pageNumber = pdfDoc.GetPageNumber(page);
 
                 // ── All Canvas wrappers share the same PdfCanvas ──────────────────────
-
-                // Left: ONLY LAYOUT APPROVED stamp box
-                using (var stampCanvas = new Canvas(pdfCanvas,
-                    new iText.Kernel.Geom.Rectangle(30f, zoneY, stampBoxWidth, zoneHeight)))
-                {
-                    var stampTable = new Table(new float[] { 1f }).UseAllAvailableWidth()
-                        .SetBorder(new iText.Layout.Borders.SolidBorder(ColorConstants.BLACK, 1f));
-                    stampTable.AddCell(new Cell()
-                        .Add(new Paragraph("ONLY LAYOUT APPROVED")
-                            .SetFont(_boldFont).SetFontSize(9).SetTextAlignment(TextAlignment.CENTER))
-                        .Add(new Paragraph("NOTE : STRUCTURAL DESIGN/STABILITY NOT VERIFIED")
-                            .SetFont(_regularFont).SetFontSize(7).SetTextAlignment(TextAlignment.CENTER))
-                        .SetBorder(Border.NO_BORDER).SetPadding(6f));
-                    stampCanvas.Add(stampTable);
-                }
 
                 // Right: Signature image
                 if (!string.IsNullOrWhiteSpace(_signatureUrl))
