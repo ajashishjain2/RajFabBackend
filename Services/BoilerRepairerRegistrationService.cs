@@ -287,6 +287,15 @@ namespace RajFabAPI.Services
                 // Auto-generate application PDF
                 try { await GenerateRepairerPdfAsync(registration.ApplicationId); } catch { /* PDF generation failure should not block submission */ }
 
+                // Auto-generate Objection Letter + Certificate PDFs (all 3 PDFs on submit)
+                await BoilerAutoPdfHelper.GenerateObjectionAndCertificateAsync(
+                    _dbcontext,
+                    registration.ApplicationId!,
+                    registration.RepairerRegistrationNo,
+                    ApplicationTypeNames.BoilerRepairerRegistration,
+                    (d, appId) => GenerateObjectionLetter(d, appId),
+                    (appId, post, user) => GenerateCertificatePdfAsync(appId, post, user));
+
                 if (type == "new")
                 {
                     var module = await _dbcontext.Set<FormModule>()
@@ -494,6 +503,17 @@ namespace RajFabAPI.Services
                 }
 
                 await _dbcontext.SaveChangesAsync();
+
+                // Auto-generate all 3 PDFs on Renewal submit
+                try { await GenerateRepairerPdfAsync(renewed.ApplicationId); } catch { }
+                await BoilerAutoPdfHelper.GenerateObjectionAndCertificateAsync(
+                    _dbcontext,
+                    renewed.ApplicationId!,
+                    renewed.RepairerRegistrationNo,
+                    ApplicationTypeNames.BoilerRepairerRenewal,
+                    (d, appId) => GenerateObjectionLetter(d, appId),
+                    (appId, post, user) => GenerateCertificatePdfAsync(appId, post, user));
+
                 await tx.CommitAsync();
 
                 return applicationId;
@@ -809,6 +829,15 @@ namespace RajFabAPI.Services
                 await _dbcontext.SaveChangesAsync();
 
                 await tx.CommitAsync();
+
+                // Auto-generate Objection + Certificate PDFs for closure (non-blocking)
+                await BoilerAutoPdfHelper.GenerateObjectionAndCertificateAsync(
+                    _dbcontext,
+                    closure.ApplicationId,
+                    closure.RepairerRegistrationNo,
+                    ApplicationTypeNames.BoilerRepairerRegistration,
+                    GenerateObjectionLetter,
+                    GenerateCertificatePdfAsync);
 
                 return applicationId;
             }

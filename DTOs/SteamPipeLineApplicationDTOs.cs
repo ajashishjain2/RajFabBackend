@@ -94,6 +94,10 @@ namespace RajFabAPI.DTOs
         public string Status { get; set; } = string.Empty;
         public bool IsActive { get; set; }
 
+        public string? ApplicationPDFUrl { get; set; }
+        public string? ObjectionLetterUrl { get; set; }
+        public string? CertificateUrl { get; set; }
+
         public List<ApplicationHistory> ApplicationHistory { get; set; } = new();
         public List<Transaction> TransactionHistory { get; set; } = new();
     }

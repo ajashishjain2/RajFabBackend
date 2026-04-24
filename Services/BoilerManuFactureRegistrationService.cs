@@ -342,6 +342,15 @@ namespace RajFabAPI.Services
                 // Auto-generate application PDF
                 try { await GenerateManufacturePdfAsync(registration.ApplicationId); } catch { /* PDF generation failure should not block submission */ }
 
+                // Auto-generate Objection Letter + Certificate PDFs (all 3 PDFs on submit)
+                await BoilerAutoPdfHelper.GenerateObjectionAndCertificateAsync(
+                    _dbcontext,
+                    registration.ApplicationId!,
+                    registration.ManufactureRegistrationNo,
+                    ApplicationTypeNames.BoilerManufactureRegistration,
+                    (d, appId) => GenerateObjectionLetter(d, appId),
+                    (appId, post, user) => GenerateCertificatePdfAsync(appId, post, user));
+
                 if (type == "new")
                 {
                     var module = await _dbcontext.Set<FormModule>()
@@ -629,6 +638,17 @@ namespace RajFabAPI.Services
                 }
 
                 await _dbcontext.SaveChangesAsync();
+
+                // Auto-generate all 3 PDFs on Renewal submit
+                try { await GenerateManufacturePdfAsync(renewed.ApplicationId); } catch { }
+                await BoilerAutoPdfHelper.GenerateObjectionAndCertificateAsync(
+                    _dbcontext,
+                    renewed.ApplicationId!,
+                    renewed.ManufactureRegistrationNo,
+                    ApplicationTypeNames.BoilerManufactureRenewal,
+                    (d, appId) => GenerateObjectionLetter(d, appId),
+                    (appId, post, user) => GenerateCertificatePdfAsync(appId, post, user));
+
                 await tx.CommitAsync();
 
                 return applicationId;
@@ -743,6 +763,15 @@ namespace RajFabAPI.Services
 
                 _dbcontext.BoilerManufactureClosures.Add(closure);
                 await _dbcontext.SaveChangesAsync();
+
+                // Auto-generate all 3 PDFs on Closure submit
+                await BoilerAutoPdfHelper.GenerateObjectionAndCertificateAsync(
+                    _dbcontext,
+                    applicationId,
+                    closure.ManufactureRegistrationNo,
+                    "Boiler Manufacture Closure",
+                    (d, appId) => GenerateObjectionLetter(d, appId),
+                    (appId, post, user) => GenerateCertificatePdfAsync(appId, post, user));
 
                 await tx.CommitAsync();
 

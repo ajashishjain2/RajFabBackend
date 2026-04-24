@@ -25,11 +25,21 @@ namespace RajFabAPI.Services
         private readonly ApplicationDbContext _dbcontext;
         private readonly IWebHostEnvironment _environment;
         private readonly IPaymentService _paymentService;
+        private readonly IConfiguration? _config;
+        private readonly IHttpContextAccessor? _httpContextAccessor;
 
-        public SteamPipeLineApplicationService(ApplicationDbContext context, IPaymentService paymentService)
+        public SteamPipeLineApplicationService(
+            ApplicationDbContext context,
+            IPaymentService paymentService,
+            IWebHostEnvironment environment,
+            IConfiguration? config = null,
+            IHttpContextAccessor? httpContextAccessor = null)
         {
             _dbcontext = context;
             _paymentService = paymentService;
+            _environment = environment;
+            _config = config;
+            _httpContextAccessor = httpContextAccessor;
         }
 
         private async Task<string> GenerateApplicationNumberAsync(string type)
@@ -231,6 +241,17 @@ namespace RajFabAPI.Services
                 await _dbcontext.SaveChangesAsync();
 
                 await tx.CommitAsync();
+
+                // Auto-generate all 3 PDFs (non-blocking)
+                try { await GenerateStplPdfAsync(entity.ApplicationId!); } catch { }
+                await BoilerAutoPdfHelper.GenerateObjectionAndCertificateAsync(
+                    _dbcontext,
+                    entity.ApplicationId!,
+                    entity.SteamPipeLineRegistrationNo,
+                    ApplicationTypeNames.Stplregistration,
+                    GenerateObjectionLetter,
+                    GenerateCertificatePdfAsync);
+
                 var user = await _dbcontext.Users
                      .AsNoTracking()
                      .FirstOrDefaultAsync(u => u.Id == userId)
@@ -386,6 +407,16 @@ namespace RajFabAPI.Services
                 await _dbcontext.SaveChangesAsync();
                 await tx.CommitAsync();
 
+                // Auto-generate all 3 PDFs for renewal (non-blocking)
+                try { await GenerateStplPdfAsync(entity.ApplicationId!); } catch { }
+                await BoilerAutoPdfHelper.GenerateObjectionAndCertificateAsync(
+                    _dbcontext,
+                    entity.ApplicationId!,
+                    entity.SteamPipeLineRegistrationNo,
+                    ApplicationTypeNames.Stplrenewal,
+                    GenerateObjectionLetter,
+                    GenerateCertificatePdfAsync);
+
                 var user = await _dbcontext.Users
                     .AsNoTracking()
                     .FirstOrDefaultAsync(u => u.Id == userId)
@@ -419,6 +450,16 @@ namespace RajFabAPI.Services
 
             if (x == null)
                 return null;
+
+            var objectionLetter = await _dbcontext.ApplicationObjectionLetters
+                .Where(o => o.ApplicationId == applicationId)
+                .OrderByDescending(o => o.CreatedDate)
+                .FirstOrDefaultAsync();
+
+            var certificate = await _dbcontext.Certificates
+                .Where(c => c.ApplicationId == applicationId)
+                .OrderByDescending(c => c.IssuedAt)
+                .FirstOrDefaultAsync();
 
             var applicationHistory = await _dbcontext.ApplicationHistories
                 .AsNoTracking()
@@ -472,6 +513,10 @@ namespace RajFabAPI.Services
                 Version = x.Version,
                 Status = x.Status,
                 IsActive = x.IsActive,
+
+                ApplicationPDFUrl = x.ApplicationPDFUrl,
+                ObjectionLetterUrl = objectionLetter?.FileUrl,
+                CertificateUrl = certificate?.CertificateUrl,
 
                 ApplicationHistory = applicationHistory,
                 TransactionHistory = transactionHistory
@@ -778,6 +823,15 @@ namespace RajFabAPI.Services
 
                 await tx.CommitAsync();
 
+                // Auto-generate all 3 PDFs for closure (non-blocking)
+                await BoilerAutoPdfHelper.GenerateObjectionAndCertificateAsync(
+                    _dbcontext,
+                    close.ApplicationId,
+                    close.SteamPipeLineRegistrationNo,
+                    ApplicationTypeNames.Stplregistration,
+                    GenerateObjectionLetter,
+                    GenerateCertificatePdfAsync);
+
                 return close.ApplicationId;
             }
             catch
@@ -789,17 +843,127 @@ namespace RajFabAPI.Services
 
         public async Task<string> GenerateStplPdfAsync(string applicationId)
         {
-            throw new NotImplementedException("GenerateStplPdfAsync is not yet implemented.");
+            var entity = await _dbcontext.SteamPipeLineApplications
+                .FirstOrDefaultAsync(x => x.ApplicationId == applicationId);
+            if (entity == null) throw new Exception("STPL application not found");
+
+            var httpContext = _httpContextAccessor?.HttpContext;
+            var baseUrl = _config?["BaseUrl"]
+                          ?? (httpContext != null ? $"{httpContext.Request.Scheme}://{httpContext.Request.Host}" : "");
+
+            var uploadPath = Path.Combine(_environment.WebRootPath, "stpl-forms");
+            Directory.CreateDirectory(uploadPath);
+            var fileName = $"stpl_application_{entity.Id}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+            var filePath = Path.Combine(uploadPath, fileName);
+            var fileUrl = $"{baseUrl}/stpl-forms/{fileName}";
+
+            var sections = new List<PdfSection>
+            {
+                new PdfSection
+                {
+                    Title = "Application Info",
+                    Rows = new List<(string, string?)>
+                    {
+                        ("Application Id", entity.ApplicationId),
+                        ("Registration No", entity.SteamPipeLineRegistrationNo),
+                        ("Type", entity.Type),
+                        ("Status", entity.Status)
+                    }
+                }
+            };
+
+            BoilerPdfHelper.GeneratePdf(filePath, "Form-STPL1",
+                "(See Indian Boilers Act, 1923)",
+                "Application for Steam Pipe Line Registration",
+                entity.ApplicationId ?? "-", entity.CreatedAt, sections);
+
+            entity.ApplicationPDFUrl = fileUrl;
+            await _dbcontext.SaveChangesAsync();
+            return fileUrl;
         }
 
         public async Task<string> GenerateObjectionLetter(BoilerObjectionLetterDto dto, string registrationId)
         {
-            throw new NotImplementedException("GenerateObjectionLetter is not yet implemented.");
+            if (dto == null) throw new ArgumentNullException(nameof(dto));
+
+            var httpContext = _httpContextAccessor?.HttpContext;
+            var baseUrl = _config?["BaseUrl"]
+                          ?? (httpContext != null ? $"{httpContext.Request.Scheme}://{httpContext.Request.Host}" : "");
+
+            var safeId = (dto.ApplicationId ?? registrationId).Replace("/", "_").Replace("\\", "_");
+            var uploadPath = Path.Combine(_environment.WebRootPath, "boiler-objection-letters");
+            Directory.CreateDirectory(uploadPath);
+            var fileName = $"stpl_objection_{safeId}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+            var filePath = Path.Combine(uploadPath, fileName);
+            var fileUrl = $"{baseUrl}/boiler-objection-letters/{fileName}";
+
+            var sections = new List<PdfSection>
+            {
+                new PdfSection
+                {
+                    Title = "Objection Letter",
+                    Rows = new List<(string, string?)>
+                    {
+                        ("Application Id", dto.ApplicationId),
+                        ("Registration No", dto.BoilerRegistrationNo),
+                        ("Owner", dto.OwnerName),
+                        ("Subject", "Steam Pipe Line Registration")
+                    }
+                },
+                new PdfSection
+                {
+                    Title = "Objections",
+                    Rows = (dto.Objections ?? new List<string>())
+                        .Select((o, i) => ($"{i + 1}.", (string?)o))
+                        .ToList()
+                }
+            };
+
+            BoilerPdfHelper.GeneratePdf(filePath, "STPL Objection Letter",
+                "(See Indian Boilers Act, 1923)", "Steam Pipe Line - Objection Letter",
+                dto.ApplicationId ?? "-", dto.Date, sections);
+
+            return fileUrl;
         }
 
         public async Task<string> GenerateCertificatePdfAsync(string applicationId, string inspectorDesignation, string inspectorName)
         {
-            throw new NotImplementedException("GenerateCertificatePdfAsync is not yet implemented.");
+            var entity = await _dbcontext.SteamPipeLineApplications
+                .FirstOrDefaultAsync(x => x.ApplicationId == applicationId);
+            if (entity == null) throw new Exception("STPL application not found");
+
+            var httpContext = _httpContextAccessor?.HttpContext;
+            var baseUrl = _config?["BaseUrl"]
+                          ?? (httpContext != null ? $"{httpContext.Request.Scheme}://{httpContext.Request.Host}" : "");
+
+            var safeId = (entity.ApplicationId ?? applicationId).Replace("/", "_").Replace("\\", "_");
+            var uploadPath = Path.Combine(_environment.WebRootPath, "certificates");
+            Directory.CreateDirectory(uploadPath);
+            var fileName = $"stpl_certificate_{safeId}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+            var filePath = Path.Combine(uploadPath, fileName);
+            var fileUrl = $"{baseUrl}/certificates/{fileName}";
+
+            var sections = new List<PdfSection>
+            {
+                new PdfSection
+                {
+                    Title = "Certificate Details",
+                    Rows = new List<(string, string?)>
+                    {
+                        ("Application Id", entity.ApplicationId),
+                        ("Registration No", entity.SteamPipeLineRegistrationNo),
+                        ("Issued By", $"{inspectorName} ({inspectorDesignation})"),
+                        ("Issued On", DateTime.Now.ToString("dd/MM/yyyy"))
+                    }
+                }
+            };
+
+            BoilerPdfHelper.GeneratePdf(filePath, "STPL Certificate",
+                "(See Indian Boilers Act, 1923)",
+                "Steam Pipe Line Registration Certificate",
+                entity.ApplicationId ?? "-", DateTime.Now, sections);
+
+            return fileUrl;
         }
 
     }

@@ -233,6 +233,17 @@ namespace RajFabAPI.Services
                 // Auto-generate application PDF
                 try { await GenerateEconomiserPdfAsync(registration.ApplicationId); } catch { /* PDF generation failure should not block submission */ }
 
+                // Auto-generate Objection + Certificate PDFs (non-blocking)
+                await BoilerAutoPdfHelper.GenerateObjectionAndCertificateAsync(
+                    _dbcontext,
+                    registration.ApplicationId,
+                    registration.EconomiserRegistrationNo,
+                    ApplicationTypeNames.EconomiserRegistration,
+                    GenerateObjectionLetter,
+                    GenerateCertificatePdfAsync,
+                    ownerName: registration.MakersName ?? "Applicant",
+                    address: registration.MakersAddress ?? "-");
+
                 if (type == "new")
                 {
                     var module = await _dbcontext.Set<FormModule>()
@@ -405,6 +416,18 @@ namespace RajFabAPI.Services
 
                 await _dbcontext.SaveChangesAsync();
                 await tx.CommitAsync();
+
+                // Auto-generate all 3 PDFs (non-blocking)
+                try { await GenerateEconomiserPdfAsync(renewed.ApplicationId!); } catch { }
+                await BoilerAutoPdfHelper.GenerateObjectionAndCertificateAsync(
+                    _dbcontext,
+                    renewed.ApplicationId!,
+                    renewed.EconomiserRegistrationNo,
+                    ApplicationTypeNames.EconomiserRegistration,
+                    GenerateObjectionLetter,
+                    GenerateCertificatePdfAsync,
+                    ownerName: renewed.MakersName ?? "Applicant",
+                    address: renewed.MakersAddress ?? "-");
 
                 return applicationId;
             }
@@ -792,6 +815,15 @@ namespace RajFabAPI.Services
                 await _dbcontext.SaveChangesAsync();
 
                 await tx.CommitAsync();
+
+                // Auto-generate Objection + Certificate PDFs for closure (non-blocking)
+                await BoilerAutoPdfHelper.GenerateObjectionAndCertificateAsync(
+                    _dbcontext,
+                    closure.ApplicationId,
+                    closure.EconomiserRegistrationNo,
+                    ApplicationTypeNames.EconomiserRegistration,
+                    GenerateObjectionLetter,
+                    GenerateCertificatePdfAsync);
 
                 return applicationId;
             }

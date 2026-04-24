@@ -742,7 +742,7 @@ CREATE TABLE SteamPipeLineApplications
 
     ProposedLayoutDescription NVARCHAR(MAX) NULL,
     ConsentLetterProvided NVARCHAR(500) NULL,
-    SteamPipeLineDrawingNo NVARCHAR(200) NULL,
+    SteamPipeLineDrawingNo NVARCHAR(100) NULL,
     BoilerMakerRegistrationNo NVARCHAR(100) NULL,
     ErectorName NVARCHAR(200) NULL,
     FactoryRegistrationNumber NVARCHAR(100) NULL,
@@ -1746,32 +1746,6 @@ GO
 ALTER TABLE [dbo].[SMTCTrainerDetails] CHECK CONSTRAINT [FK_SMTCTrainerRegistration]
 GO
 
-CREATE TABLE [dbo].[SMTCTrainerDetails]
-(
-    [Id] [uniqueidentifier] NOT NULL,
-    [SMTCRegistrationId] [uniqueidentifier] NOT NULL,
-    [TrainerName] [nvarchar](200) NOT NULL,
-    [TotalYearsExperience] [int] NULL,
-    [Mobile] [nvarchar](20) NULL,
-    [PhotoPath] [nvarchar](500) NULL,
-    [DegreeDocumentPath] [nvarchar](500) NULL,
-    PRIMARY KEY CLUSTERED 
-(
-	[Id] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
-) ON [PRIMARY]
-GO
-
-ALTER TABLE [dbo].[SMTCTrainerDetails] ADD  DEFAULT (newid()) FOR [Id]
-GO
-
-ALTER TABLE [dbo].[SMTCTrainerDetails]  WITH CHECK ADD  CONSTRAINT [FK_SMTCTrainerRegistration] FOREIGN KEY([SMTCRegistrationId])
-REFERENCES [dbo].[SMTCRegistrations] ([Id])
-GO
-
-ALTER TABLE [dbo].[SMTCTrainerDetails] CHECK CONSTRAINT [FK_SMTCTrainerRegistration]
-GO
-
 CREATE TABLE [dbo].[SMTCTrainerEducationDetails]
 (
     [Id] [uniqueidentifier] NOT NULL,
@@ -2177,6 +2151,7 @@ ALTER TABLE FactoryMapApprovals
 
 ALTER TABLE EstablishmentRegistrations
     ADD Form32 NVARCHAR(500) NOT NULL DEFAULT '';
+
 ALTER TABLE EstablishmentRegistrations
     ADD ListOfPartners NVARCHAR(500) NOT NULL DEFAULT '';
 
@@ -2457,3 +2432,155 @@ GO
 
 ALTER TABLE [dbo].[BoilerTypeMasters]
     ALTER COLUMN [Name] [nvarchar](200) NULL;
+
+-- ============================================================
+-- PDF URL & Payment/ESign columns for all major modules
+-- Date: 2026-04-24
+-- ============================================================
+
+-- BoilerRepairerRegistrations
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'BoilerRepairerRegistrations' AND COLUMN_NAME = 'IsPaymentCompleted')
+    ALTER TABLE [dbo].[BoilerRepairerRegistrations] ADD [IsPaymentCompleted] BIT NOT NULL DEFAULT 0;
+GO
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'BoilerRepairerRegistrations' AND COLUMN_NAME = 'IsESignCompleted')
+    ALTER TABLE [dbo].[BoilerRepairerRegistrations] ADD [IsESignCompleted] BIT NOT NULL DEFAULT 0;
+GO
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'BoilerRepairerRegistrations' AND COLUMN_NAME = 'ApplicationPDFUrl')
+    ALTER TABLE [dbo].[BoilerRepairerRegistrations] ADD [ApplicationPDFUrl] NVARCHAR(500) NULL;
+GO
+
+-- EconomiserRegistrations
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'EconomiserRegistrations' AND COLUMN_NAME = 'IsPaymentCompleted')
+    ALTER TABLE [dbo].[EconomiserRegistrations] ADD [IsPaymentCompleted] BIT NOT NULL DEFAULT 0;
+GO
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'EconomiserRegistrations' AND COLUMN_NAME = 'IsESignCompleted')
+    ALTER TABLE [dbo].[EconomiserRegistrations] ADD [IsESignCompleted] BIT NOT NULL DEFAULT 0;
+GO
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'EconomiserRegistrations' AND COLUMN_NAME = 'ApplicationPDFUrl')
+    ALTER TABLE [dbo].[EconomiserRegistrations] ADD [ApplicationPDFUrl] NVARCHAR(500) NULL;
+GO
+
+-- WelderApplications
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'WelderApplications' AND COLUMN_NAME = 'IsPaymentCompleted')
+    ALTER TABLE [dbo].[WelderApplications] ADD [IsPaymentCompleted] BIT NOT NULL DEFAULT 0;
+GO
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'WelderApplications' AND COLUMN_NAME = 'IsESignCompleted')
+    ALTER TABLE [dbo].[WelderApplications] ADD [IsESignCompleted] BIT NOT NULL DEFAULT 0;
+GO
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'WelderApplications' AND COLUMN_NAME = 'ApplicationPDFUrl')
+    ALTER TABLE [dbo].[WelderApplications] ADD [ApplicationPDFUrl] NVARCHAR(500) NULL;
+GO
+
+-- SteamPipeLineApplications
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'SteamPipeLineApplications' AND COLUMN_NAME = 'ApplicationPDFUrl')
+    ALTER TABLE [dbo].[SteamPipeLineApplications] ADD [ApplicationPDFUrl] NVARCHAR(500) NULL;
+GO
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'SteamPipeLineApplications' AND COLUMN_NAME = 'IsPaymentCompleted')
+    ALTER TABLE [dbo].[SteamPipeLineApplications] ADD [IsPaymentCompleted] BIT NOT NULL DEFAULT 0;
+GO
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'SteamPipeLineApplications' AND COLUMN_NAME = 'IsESignCompleted')
+    ALTER TABLE [dbo].[SteamPipeLineApplications] ADD [IsESignCompleted] BIT NOT NULL DEFAULT 0;
+GO
+
+-- SMTCRegistrations
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'SMTCRegistrations' AND COLUMN_NAME = 'Amount')
+    ALTER TABLE [dbo].[SMTCRegistrations] ADD [Amount] DECIMAL(18,2) NOT NULL DEFAULT 0;
+GO
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'SMTCRegistrations' AND COLUMN_NAME = 'IsPaymentCompleted')
+    ALTER TABLE [dbo].[SMTCRegistrations] ADD [IsPaymentCompleted] BIT NOT NULL DEFAULT 0;
+GO
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'SMTCRegistrations' AND COLUMN_NAME = 'IsESignCompleted')
+    ALTER TABLE [dbo].[SMTCRegistrations] ADD [IsESignCompleted] BIT NOT NULL DEFAULT 0;
+GO
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'SMTCRegistrations' AND COLUMN_NAME = 'ApplicationPDFUrl')
+    ALTER TABLE [dbo].[SMTCRegistrations] ADD [ApplicationPDFUrl] NVARCHAR(500) NULL;
+GO
+
+-- CompetentPersonRegistrations
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'CompetentPersonRegistrations' AND COLUMN_NAME = 'Amount')
+    ALTER TABLE [dbo].[CompetentPersonRegistrations] ADD [Amount] DECIMAL(18,2) NOT NULL DEFAULT 0;
+GO
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'CompetentPersonRegistrations' AND COLUMN_NAME = 'IsPaymentCompleted')
+    ALTER TABLE [dbo].[CompetentPersonRegistrations] ADD [IsPaymentCompleted] BIT NOT NULL DEFAULT 0;
+GO
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'CompetentPersonRegistrations' AND COLUMN_NAME = 'IsESignCompleted')
+    ALTER TABLE [dbo].[CompetentPersonRegistrations] ADD [IsESignCompleted] BIT NOT NULL DEFAULT 0;
+GO
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'CompetentPersonRegistrations' AND COLUMN_NAME = 'ApplicationPDFUrl')
+    ALTER TABLE [dbo].[CompetentPersonRegistrations] ADD [ApplicationPDFUrl] NVARCHAR(500) NULL;
+GO
+
+-- CompetentEquipmentRegistrations
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'CompetentEquipmentRegistrations' AND COLUMN_NAME = 'Amount')
+    ALTER TABLE [dbo].[CompetentEquipmentRegistrations] ADD [Amount] DECIMAL(18,2) NOT NULL DEFAULT 0;
+GO
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'CompetentEquipmentRegistrations' AND COLUMN_NAME = 'IsPaymentCompleted')
+    ALTER TABLE [dbo].[CompetentEquipmentRegistrations] ADD [IsPaymentCompleted] BIT NOT NULL DEFAULT 0;
+GO
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'CompetentEquipmentRegistrations' AND COLUMN_NAME = 'IsESignCompleted')
+    ALTER TABLE [dbo].[CompetentEquipmentRegistrations] ADD [IsESignCompleted] BIT NOT NULL DEFAULT 0;
+GO
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'CompetentEquipmentRegistrations' AND COLUMN_NAME = 'ApplicationPDFUrl')
+    ALTER TABLE [dbo].[CompetentEquipmentRegistrations] ADD [ApplicationPDFUrl] NVARCHAR(500) NULL;
+GO
+
+-- BoilerCertificateApplications
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'BoilerCertificateApplications' AND COLUMN_NAME = 'ApplicationPDFUrl')
+    ALTER TABLE [dbo].[BoilerCertificateApplications] ADD [ApplicationPDFUrl] NVARCHAR(500) NULL;
+GO
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'BoilerCertificateApplications' AND COLUMN_NAME = 'IsPaymentCompleted')
+    ALTER TABLE [dbo].[BoilerCertificateApplications] ADD [IsPaymentCompleted] BIT NOT NULL DEFAULT 0;
+GO
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'BoilerCertificateApplications' AND COLUMN_NAME = 'IsESignCompleted')
+    ALTER TABLE [dbo].[BoilerCertificateApplications] ADD [IsESignCompleted] BIT NOT NULL DEFAULT 0;
+GO
+
+-- BoilerDrawingRegistrations
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'BoilerDrawingRegistrations' AND COLUMN_NAME = 'IsPaymentCompleted')
+    ALTER TABLE [dbo].[BoilerDrawingRegistrations] ADD [IsPaymentCompleted] BIT NOT NULL DEFAULT 0;
+GO
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'BoilerDrawingRegistrations' AND COLUMN_NAME = 'IsESignCompleted')
+    ALTER TABLE [dbo].[BoilerDrawingRegistrations] ADD [IsESignCompleted] BIT NOT NULL DEFAULT 0;
+GO
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'BoilerDrawingRegistrations' AND COLUMN_NAME = 'ApplicationPDFUrl')
+    ALTER TABLE [dbo].[BoilerDrawingRegistrations] ADD [ApplicationPDFUrl] NVARCHAR(500) NULL;
+GO
+
+-- BoilerManufactureRegistrations - IsPaymentCompleted, IsESignCompleted (Amount + ApplicationPDFUrl already added above)
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'BoilerManufactureRegistrations' AND COLUMN_NAME = 'IsPaymentCompleted')
+    ALTER TABLE [dbo].[BoilerManufactureRegistrations] ADD [IsPaymentCompleted] BIT NOT NULL DEFAULT 0;
+GO
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'BoilerManufactureRegistrations' AND COLUMN_NAME = 'IsESignCompleted')
+    ALTER TABLE [dbo].[BoilerManufactureRegistrations] ADD [IsESignCompleted] BIT NOT NULL DEFAULT 0;
+GO
+
+-- ============================================================
+-- Modules table: insert missing module rows for payment/dashboard
+-- ============================================================
+IF NOT EXISTS (SELECT 1 FROM [dbo].[Modules] WHERE [Name] = 'Competent Person Equipment Registration')
+BEGIN
+    INSERT INTO [dbo].[Modules] ([Id], [Name], [IsActive], [CreatedAt], [UpdatedAt])
+    VALUES (NEWID(), 'Competent Person Equipment Registration', 1, GETDATE(), GETDATE());
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM [dbo].[Modules] WHERE [Name] = 'SMTC Registration')
+BEGIN
+    INSERT INTO [dbo].[Modules] ([Id], [Name], [IsActive], [CreatedAt], [UpdatedAt])
+    VALUES (NEWID(), 'SMTC Registration', 1, GETDATE(), GETDATE());
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM [dbo].[Modules] WHERE [Name] = 'Boiler Drawing Registration')
+BEGIN
+    INSERT INTO [dbo].[Modules] ([Id], [Name], [IsActive], [CreatedAt], [UpdatedAt])
+    VALUES (NEWID(), 'Boiler Drawing Registration', 1, GETDATE(), GETDATE());
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM [dbo].[Modules] WHERE [Name] = 'Boiler Certificate Application')
+BEGIN
+    INSERT INTO [dbo].[Modules] ([Id], [Name], [IsActive], [CreatedAt], [UpdatedAt])
+    VALUES (NEWID(), 'Boiler Certificate Application', 1, GETDATE(), GETDATE());
+END
+GO

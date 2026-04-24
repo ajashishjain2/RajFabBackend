@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using RajFabAPI.Data;
+using RajFabAPI.DTOs;
 using RajFabAPI.DTOs.CompetantpersonDtos;
 using RajFabAPI.Models;
 using RajFabAPI.Models.CompetentPerson;
 using RajFabAPI.Services.Interface;
+using static RajFabAPI.Constants.AppConstants;
 
 namespace RajFabAPI.Services
 {
@@ -11,11 +13,17 @@ namespace RajFabAPI.Services
     {
         private readonly ApplicationDbContext _dbcontext;
         private readonly IWebHostEnvironment _environment;
+        private readonly IConfiguration? _config;
+        private readonly IHttpContextAccessor? _httpContextAccessor;
+        private readonly IPaymentService _paymentService;
 
-        public CompetantPersonRegistartionService(ApplicationDbContext dbcontext, IWebHostEnvironment environment)
+        public CompetantPersonRegistartionService(ApplicationDbContext dbcontext, IWebHostEnvironment environment, IPaymentService paymentService, IConfiguration? config = null, IHttpContextAccessor? httpContextAccessor = null)
         {
             _dbcontext = dbcontext;
             _environment = environment;
+            _paymentService = paymentService;
+            _config = config;
+            _httpContextAccessor = httpContextAccessor;
         }
 
         private async Task<string> GenerateCompetentRegistrationNoAsync()
@@ -140,6 +148,8 @@ namespace RajFabAPI.Services
 
                     Version = version,
 
+                    Amount = type == "new" ? 5000m : 100m,
+
                     RenewalYears = renewalYears,
                     ValidUpto = validUpto,
 
@@ -260,6 +270,71 @@ namespace RajFabAPI.Services
 
                 await _dbcontext.SaveChangesAsync();
 
+                // Auto-generate all 3 PDFs (non-blocking)
+                try { await GenerateCompetentPersonPdfAsync(registration.ApplicationId); } catch { }
+                await BoilerAutoPdfHelper.GenerateObjectionAndCertificateAsync(
+                    _dbcontext,
+                    registration.ApplicationId,
+                    registration.CompetentRegistrationNo,
+                    ApplicationTypeNames.CompetentPersonRegistration,
+                    GenerateCompetentPersonObjectionAsync,
+                    GenerateCompetentPersonCertificateAsync,
+                    ownerName: dto.CompOccupier?.Name ?? dto.CompEstablishment?.EstablishmentName ?? "Applicant",
+                    address: dto.CompOccupier?.AddressLine1 ?? dto.CompEstablishment?.AddressLine1 ?? "-");
+
+                if (type == "new")
+                {
+                    var module = await _dbcontext.Set<FormModule>()
+                        .FirstOrDefaultAsync(m => m.Name == ApplicationTypeNames.CompetentPersonRegistration)
+                        ?? throw new Exception("Competent Person Registration module not found.");
+
+                    var appReg = new ApplicationRegistration
+                    {
+                        Id = Guid.NewGuid().ToString(),
+                        ModuleId = module.Id,
+                        UserId = userId,
+                        ApplicationId = registration.ApplicationId,
+                        ApplicationRegistrationNumber = registration.ApplicationId,
+                        CreatedDate = DateTime.Now,
+                        UpdatedDate = DateTime.Now
+                    };
+                    _dbcontext.ApplicationRegistrations.Add(appReg);
+
+                    _dbcontext.ApplicationHistories.Add(new ApplicationHistory
+                    {
+                        ApplicationId = registration.ApplicationId,
+                        ApplicationType = module.Name,
+                        Action = "Application Submitted",
+                        PreviousStatus = null,
+                        NewStatus = "Pending",
+                        Comments = "Application Submitted and sent for payment",
+                        ActionBy = userId.ToString(),
+                        ActionByName = "Applicant",
+                        ActionDate = DateTime.Now
+                    });
+
+                    await _dbcontext.SaveChangesAsync();
+                    await tx.CommitAsync();
+
+                    var user = await _dbcontext.Users
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(u => u.Id == userId)
+                        ?? throw new Exception("User not found.");
+
+                    return await _paymentService.ActionRequestPaymentRPP(
+                        registration.Amount,
+                        user.FullName,
+                        user.Mobile,
+                        user.Email,
+                        user.Username,
+                        "4157FE34BBAE3A958D8F58CCBFAD7",
+                        "UWf6a7cDCP",
+                        registration.ApplicationId!,
+                        module.Id.ToString(),
+                        userId.ToString()
+                    );
+                }
+
                 await tx.CommitAsync();
 
                 return registration.ApplicationId;
@@ -269,6 +344,117 @@ namespace RajFabAPI.Services
                 await tx.RollbackAsync();
                 throw;
             }
+        }
+
+        // ─────────── PDF Generation (Application / Objection / Certificate) ───────────
+
+        private string BuildBaseUrl()
+        {
+            var ctx = _httpContextAccessor?.HttpContext;
+            return _config?["BaseUrl"]
+                ?? (ctx != null ? $"{ctx.Request.Scheme}://{ctx.Request.Host}" : "");
+        }
+
+        public async Task<string> GenerateCompetentPersonPdfAsync(string applicationId)
+        {
+            var entity = await _dbcontext.CompetentPersonRegistrations
+                .FirstOrDefaultAsync(x => x.ApplicationId == applicationId);
+            if (entity == null) throw new Exception("Competent Person registration not found");
+
+            var uploadPath = Path.Combine(_environment.WebRootPath, "competent-person-forms");
+            Directory.CreateDirectory(uploadPath);
+            var fileName = $"cp_application_{entity.Id}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+            var filePath = Path.Combine(uploadPath, fileName);
+            var fileUrl = $"{BuildBaseUrl()}/competent-person-forms/{fileName}";
+
+            var sections = new List<PdfSection>
+            {
+                new PdfSection
+                {
+                    Title = "Application Info",
+                    Rows = new List<(string, string?)>
+                    {
+                        ("Application Id", entity.ApplicationId),
+                        ("Registration No", entity.CompetentRegistrationNo),
+                        ("Registration Type", entity.RegistrationType),
+                        ("Type", entity.Type),
+                        ("Status", entity.Status),
+                        ("Valid Upto", entity.ValidUpto?.ToString("dd/MM/yyyy"))
+                    }
+                }
+            };
+
+            BoilerPdfHelper.GeneratePdf(filePath, "Form-CP1",
+                "(See Indian Boilers Act, 1923)",
+                "Application for Competent Person Registration",
+                entity.ApplicationId ?? "-", entity.CreatedAt, sections);
+
+            entity.ApplicationPDFUrl = fileUrl;
+            await _dbcontext.SaveChangesAsync();
+            return fileUrl;
+        }
+
+        public Task<string> GenerateCompetentPersonObjectionAsync(BoilerObjectionLetterDto dto, string applicationId)
+        {
+            var safeId = (dto.ApplicationId ?? applicationId).Replace("/", "_").Replace("\\", "_");
+            var uploadPath = Path.Combine(_environment.WebRootPath, "boiler-objection-letters");
+            Directory.CreateDirectory(uploadPath);
+            var fileName = $"cp_objection_{safeId}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+            var filePath = Path.Combine(uploadPath, fileName);
+            var fileUrl = $"{BuildBaseUrl()}/boiler-objection-letters/{fileName}";
+
+            var sections = new List<PdfSection>
+            {
+                new PdfSection
+                {
+                    Title = "Objections",
+                    Rows = (dto.Objections ?? new List<string>())
+                        .Select((o, i) => ($"{i + 1}.", (string?)o)).ToList()
+                }
+            };
+
+            BoilerPdfHelper.GeneratePdf(filePath, "CP Objection Letter",
+                "(See Indian Boilers Act, 1923)", "Competent Person - Objection Letter",
+                dto.ApplicationId ?? "-", dto.Date, sections);
+
+            return Task.FromResult(fileUrl);
+        }
+
+        public async Task<string> GenerateCompetentPersonCertificateAsync(string applicationId, string postName, string userName)
+        {
+            var entity = await _dbcontext.CompetentPersonRegistrations
+                .FirstOrDefaultAsync(x => x.ApplicationId == applicationId);
+            if (entity == null) throw new Exception("Competent Person registration not found");
+
+            var safeId = (entity.ApplicationId ?? applicationId).Replace("/", "_").Replace("\\", "_");
+            var uploadPath = Path.Combine(_environment.WebRootPath, "certificates");
+            Directory.CreateDirectory(uploadPath);
+            var fileName = $"cp_certificate_{safeId}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+            var filePath = Path.Combine(uploadPath, fileName);
+            var fileUrl = $"{BuildBaseUrl()}/certificates/{fileName}";
+
+            var sections = new List<PdfSection>
+            {
+                new PdfSection
+                {
+                    Title = "Certificate Details",
+                    Rows = new List<(string, string?)>
+                    {
+                        ("Application Id", entity.ApplicationId),
+                        ("Registration No", entity.CompetentRegistrationNo),
+                        ("Valid Upto", entity.ValidUpto?.ToString("dd/MM/yyyy")),
+                        ("Issued By", $"{userName} ({postName})"),
+                        ("Issued On", DateTime.Now.ToString("dd/MM/yyyy"))
+                    }
+                }
+            };
+
+            BoilerPdfHelper.GeneratePdf(filePath, "CP Certificate",
+                "(See Indian Boilers Act, 1923)",
+                "Competent Person Registration Certificate",
+                entity.ApplicationId ?? "-", DateTime.Now, sections);
+
+            return fileUrl;
         }
 
         public async Task<CompetentRegistrationDetailsDto?> GetByApplicationIdAsync(string applicationId)
@@ -300,6 +486,16 @@ namespace RajFabAPI.Services
                 .Where(t => t.ApplicationId == applicationId)
                 .OrderByDescending(t => t.CreatedAt)
                 .ToListAsync();
+
+            var objectionLetter = await _dbcontext.ApplicationObjectionLetters
+                .Where(o => o.ApplicationId == applicationId)
+                .OrderByDescending(o => o.CreatedDate)
+                .FirstOrDefaultAsync();
+
+            var certificate = await _dbcontext.Certificates
+                .Where(c => c.ApplicationId == applicationId)
+                .OrderByDescending(c => c.IssuedAt)
+                .FirstOrDefaultAsync();
 
             return new CompetentRegistrationDetailsDto
             {
@@ -356,6 +552,7 @@ namespace RajFabAPI.Services
 
                 Persons = persons.Select(p => new CompetentPersonDto
                 {
+                    Id = p.Id,
                     Name = p.Name,
                     FatherName = p.FatherName,
 
@@ -375,7 +572,11 @@ namespace RajFabAPI.Services
                 }).ToList(),
 
                 ApplicationHistory = applicationHistory,
-                TransactionHistory = transactionHistory
+                TransactionHistory = transactionHistory,
+
+                ApplicationPDFUrl = reg.ApplicationPDFUrl,
+                ObjectionLetterUrl = objectionLetter?.FileUrl,
+                CertificateUrl = certificate?.CertificateUrl
             };
         }
 
@@ -471,6 +672,7 @@ namespace RajFabAPI.Services
 
                 Persons = persons.Select(p => new CompetentPersonDto
                 {
+                    Id = p.Id,
                     Name = p.Name,
                     FatherName = p.FatherName,
 
@@ -589,6 +791,7 @@ namespace RajFabAPI.Services
 
                     Persons = persons.Select(p => new CompetentPersonDto
                     {
+                        Id = p.Id,
                         Name = p.Name,
                         FatherName = p.FatherName,
 

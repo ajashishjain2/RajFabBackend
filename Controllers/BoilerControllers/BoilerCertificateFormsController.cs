@@ -2,8 +2,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RajFabAPI.Constants;
 using RajFabAPI.Data;
+using RajFabAPI.DTOs;
 using RajFabAPI.Models;
 using RajFabAPI.Models.BoilerModels;
+using RajFabAPI.Services;
 using RajFabAPI.Services.Interface;
 using System.Text.Json;
 
@@ -16,11 +18,17 @@ namespace RajFabAPI.Controllers.BoilerControllers
     {
         private readonly ApplicationDbContext _db;
         private readonly IPaymentService _paymentService;
+        private readonly IWebHostEnvironment _environment;
+        private readonly IConfiguration _config;
+        private readonly IHttpContextAccessor _httpContextAccessor;
 
-        public BoilerCertificateFormsController(ApplicationDbContext db, IPaymentService paymentService)
+        public BoilerCertificateFormsController(ApplicationDbContext db, IPaymentService paymentService, IWebHostEnvironment environment, IConfiguration config, IHttpContextAccessor httpContextAccessor)
         {
             _db = db;
             _paymentService = paymentService;
+            _environment = environment;
+            _config = config;
+            _httpContextAccessor = httpContextAccessor;
         }
 
         private Guid GetUserId()
@@ -91,6 +99,17 @@ namespace RajFabAPI.Controllers.BoilerControllers
 
             await _db.SaveChangesAsync();
 
+            // Auto-generate all 3 PDFs (non-blocking)
+            try { await GenerateCertFormApplicationPdfAsync(entity); } catch { }
+            await BoilerAutoPdfHelper.GenerateObjectionAndCertificateAsync(
+                _db,
+                applicationId,
+                applicationId,
+                certType,
+                (dto, appId) => GenerateCertFormObjectionPdfAsync(dto, appId, certType),
+                (appId, post, user) => GenerateCertFormCertificatePdfAsync(appId, post, user, certType, entity),
+                moduleId: moduleId);
+
             // Trigger payment
             var user = await _db.Users
                 .AsNoTracking()
@@ -148,6 +167,16 @@ namespace RajFabAPI.Controllers.BoilerControllers
                 .OrderByDescending(t => t.CreatedAt)
                 .ToListAsync();
 
+            var objectionLetter = await _db.ApplicationObjectionLetters
+                .Where(o => o.ApplicationId == applicationId)
+                .OrderByDescending(o => o.CreatedDate)
+                .FirstOrDefaultAsync();
+
+            var certificate = await _db.Certificates
+                .Where(c => c.ApplicationId == applicationId)
+                .OrderByDescending(c => c.IssuedAt)
+                .FirstOrDefaultAsync();
+
             return Ok(new
             {
                 success = true,
@@ -155,6 +184,9 @@ namespace RajFabAPI.Controllers.BoilerControllers
                 status = entity.Status,
                 data,
                 createdAt = entity.CreatedAt,
+                applicationPDFUrl = entity.ApplicationPDFUrl,
+                objectionLetterUrl = objectionLetter?.FileUrl,
+                certificateUrl = certificate?.CertificateUrl,
                 applicationHistory,
                 transactionHistory
             });
@@ -258,5 +290,123 @@ namespace RajFabAPI.Controllers.BoilerControllers
 
         [HttpGet("api/HazardousWorker/all")]
         public Task<IActionResult> GetAllHazardousWorker() => GetAllByType(AppConstants.ApplicationTypeNames.BoilerHazardousWorkerRegistration);
+
+        // ─────────── PDF Generation (Application / Objection / Certificate) ───────────
+
+        private string BuildBaseUrl()
+        {
+            var ctx = _httpContextAccessor?.HttpContext;
+            return _config?["BaseUrl"]
+                ?? (ctx != null ? $"{ctx.Request.Scheme}://{ctx.Request.Host}" : "");
+        }
+
+        private async Task<string> GenerateCertFormApplicationPdfAsync(BoilerCertificateApplication entity)
+        {
+            var uploadPath = Path.Combine(_environment.WebRootPath, "boiler-certificate-forms");
+            Directory.CreateDirectory(uploadPath);
+            var fileName = $"{entity.CertificateType}_application_{entity.Id}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+            var filePath = Path.Combine(uploadPath, fileName);
+            var fileUrl = $"{BuildBaseUrl()}/boiler-certificate-forms/{fileName}";
+
+            // Flatten the submitted JSON into section rows
+            var rows = new List<(string, string?)>
+            {
+                ("Application Id", entity.ApplicationId),
+                ("Certificate Type", entity.CertificateType),
+                ("Status", entity.Status)
+            };
+
+            try
+            {
+                using var doc = JsonDocument.Parse(entity.DataJson ?? "{}");
+                foreach (var p in doc.RootElement.EnumerateObject())
+                {
+                    var val = p.Value.ValueKind switch
+                    {
+                        JsonValueKind.String => p.Value.GetString(),
+                        JsonValueKind.Number => p.Value.ToString(),
+                        JsonValueKind.True or JsonValueKind.False => p.Value.GetBoolean().ToString(),
+                        JsonValueKind.Null or JsonValueKind.Undefined => "-",
+                        _ => p.Value.ToString()
+                    };
+                    rows.Add((p.Name, val));
+                }
+            }
+            catch { }
+
+            var sections = new List<PdfSection>
+            {
+                new PdfSection { Title = "Application Info", Rows = rows }
+            };
+
+            BoilerPdfHelper.GeneratePdf(filePath,
+                $"Form-{entity.CertificateType}",
+                "(See Indian Boilers Act, 1923)",
+                $"Application for {entity.CertificateType}",
+                entity.ApplicationId, entity.CreatedAt, sections);
+
+            entity.ApplicationPDFUrl = fileUrl;
+            entity.UpdatedAt = DateTime.Now;
+            await _db.SaveChangesAsync();
+            return fileUrl;
+        }
+
+        private Task<string> GenerateCertFormObjectionPdfAsync(BoilerObjectionLetterDto dto, string applicationId, string certType)
+        {
+            var safeId = (dto.ApplicationId ?? applicationId).Replace("/", "_").Replace("\\", "_");
+            var uploadPath = Path.Combine(_environment.WebRootPath, "boiler-objection-letters");
+            Directory.CreateDirectory(uploadPath);
+            var fileName = $"{certType}_objection_{safeId}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+            var filePath = Path.Combine(uploadPath, fileName);
+            var fileUrl = $"{BuildBaseUrl()}/boiler-objection-letters/{fileName}";
+
+            var sections = new List<PdfSection>
+            {
+                new PdfSection
+                {
+                    Title = "Objections",
+                    Rows = (dto.Objections ?? new List<string>())
+                        .Select((o, i) => ($"{i + 1}.", (string?)o)).ToList()
+                }
+            };
+
+            BoilerPdfHelper.GeneratePdf(filePath, $"{certType} Objection Letter",
+                "(See Indian Boilers Act, 1923)", $"{certType} - Objection Letter",
+                dto.ApplicationId ?? "-", dto.Date, sections);
+
+            return Task.FromResult(fileUrl);
+        }
+
+        private Task<string> GenerateCertFormCertificatePdfAsync(string applicationId, string postName, string userName, string certType, BoilerCertificateApplication entity)
+        {
+            var safeId = (entity.ApplicationId ?? applicationId).Replace("/", "_").Replace("\\", "_");
+            var uploadPath = Path.Combine(_environment.WebRootPath, "certificates");
+            Directory.CreateDirectory(uploadPath);
+            var fileName = $"{certType}_certificate_{safeId}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+            var filePath = Path.Combine(uploadPath, fileName);
+            var fileUrl = $"{BuildBaseUrl()}/certificates/{fileName}";
+
+            var sections = new List<PdfSection>
+            {
+                new PdfSection
+                {
+                    Title = "Certificate Details",
+                    Rows = new List<(string, string?)>
+                    {
+                        ("Application Id", entity.ApplicationId),
+                        ("Certificate Type", entity.CertificateType),
+                        ("Issued By", $"{userName} ({postName})"),
+                        ("Issued On", DateTime.Now.ToString("dd/MM/yyyy"))
+                    }
+                }
+            };
+
+            BoilerPdfHelper.GeneratePdf(filePath, $"{certType} Certificate",
+                "(See Indian Boilers Act, 1923)",
+                $"{certType} Registration Certificate",
+                entity.ApplicationId ?? "-", DateTime.Now, sections);
+
+            return Task.FromResult(fileUrl);
+        }
     }
 }
