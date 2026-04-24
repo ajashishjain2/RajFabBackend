@@ -193,40 +193,40 @@ namespace RajFabAPI.Controllers.BoilerControllers
         public Task<IActionResult> CreateBOE([FromBody] JsonElement body) => CreateCertificate(AppConstants.ApplicationTypeNames.BoilerBoeAttendant, "BOE", body);
 
         [HttpGet("api/BOECertificate/application/{applicationId}")]
-        public Task<IActionResult> GetBOE(string applicationId) => GetByAppId("BOE", applicationId);
+        public Task<IActionResult> GetBOE(string applicationId) => GetByAppId(AppConstants.ApplicationTypeNames.BoilerBoeAttendant, applicationId);
 
         [HttpGet("api/BOECertificate/all")]
-        public Task<IActionResult> GetAllBOE() => GetAllByType("BOE");
+        public Task<IActionResult> GetAllBOE() => GetAllByType(AppConstants.ApplicationTypeNames.BoilerBoeAttendant);
 
         // ── FOE Certificate ──────────────────────────────────────────────────
         [HttpPost("api/FOECertificate/create")]
         public Task<IActionResult> CreateFOE([FromBody] JsonElement body) => CreateCertificate(AppConstants.ApplicationTypeNames.BoilerFoeAttendant, "FOE", body);
 
         [HttpGet("api/FOECertificate/application/{applicationId}")]
-        public Task<IActionResult> GetFOE(string applicationId) => GetByAppId("FOE", applicationId);
+        public Task<IActionResult> GetFOE(string applicationId) => GetByAppId(AppConstants.ApplicationTypeNames.BoilerFoeAttendant, applicationId);
 
         [HttpGet("api/FOECertificate/all")]
-        public Task<IActionResult> GetAllFOE() => GetAllByType("FOE");
+        public Task<IActionResult> GetAllFOE() => GetAllByType(AppConstants.ApplicationTypeNames.BoilerFoeAttendant);
 
         // ── BO Attendant Certificate ─────────────────────────────────────────
         [HttpPost("api/BOAttendantCertificate/create")]
         public Task<IActionResult> CreateBOAttendant([FromBody] JsonElement body) => CreateCertificate(AppConstants.ApplicationTypeNames.BoilerAttendant, "BOAT", body);
 
         [HttpGet("api/BOAttendantCertificate/application/{applicationId}")]
-        public Task<IActionResult> GetBOAttendant(string applicationId) => GetByAppId("BOAttendant", applicationId);
+        public Task<IActionResult> GetBOAttendant(string applicationId) => GetByAppId(AppConstants.ApplicationTypeNames.BoilerAttendant, applicationId);
 
         [HttpGet("api/BOAttendantCertificate/all")]
-        public Task<IActionResult> GetAllBOAttendant() => GetAllByType("BOAttendant");
+        public Task<IActionResult> GetAllBOAttendant() => GetAllByType(AppConstants.ApplicationTypeNames.BoilerAttendant);
 
         // ── FO Attendant Certificate ─────────────────────────────────────────
         [HttpPost("api/FOAttendantCertificate/create")]
         public Task<IActionResult> CreateFOAttendant([FromBody] JsonElement body) => CreateCertificate(AppConstants.ApplicationTypeNames.BoilerFoAttendant, "FOAT", body);
 
         [HttpGet("api/FOAttendantCertificate/application/{applicationId}")]
-        public Task<IActionResult> GetFOAttendant(string applicationId) => GetByAppId("FOAttendant", applicationId);
+        public Task<IActionResult> GetFOAttendant(string applicationId) => GetByAppId(AppConstants.ApplicationTypeNames.BoilerFoAttendant, applicationId);
 
         [HttpGet("api/FOAttendantCertificate/all")]
-        public Task<IActionResult> GetAllFOAttendant() => GetAllByType("FOAttendant");
+        public Task<IActionResult> GetAllFOAttendant() => GetAllByType(AppConstants.ApplicationTypeNames.BoilerFoAttendant);
 
         // ── Boiler Component / Fitting ───────────────────────────────────────
         [HttpPost("api/BoilerComponentFitting/create")]
@@ -234,29 +234,29 @@ namespace RajFabAPI.Controllers.BoilerControllers
         public Task<IActionResult> CreateComponentFitting([FromBody] JsonElement body) => CreateCertificate(AppConstants.ApplicationTypeNames.BoilerComponentFitting, "BCF", body);
 
         [HttpGet("api/BoilerComponentFitting/application/{applicationId}")]
-        public Task<IActionResult> GetComponentFitting(string applicationId) => GetByAppId("BoilerComponentFitting", applicationId);
+        public Task<IActionResult> GetComponentFitting(string applicationId) => GetByAppId(AppConstants.ApplicationTypeNames.BoilerComponentFitting, applicationId);
 
         [HttpGet("api/BoilerComponentFitting/all")]
-        public Task<IActionResult> GetAllComponentFitting() => GetAllByType("BoilerComponentFitting");
+        public Task<IActionResult> GetAllComponentFitting() => GetAllByType(AppConstants.ApplicationTypeNames.BoilerComponentFitting);
 
         // ── Boiler Manufacture Drawing ───────────────────────────────────────
         [HttpPost("api/BoilerManufactureDrawing/create")]
         public Task<IActionResult> CreateManufactureDrawing([FromBody] JsonElement body) => CreateCertificate(AppConstants.ApplicationTypeNames.BoilerDrawingRegistration, "BMD", body);
 
         [HttpGet("api/BoilerManufactureDrawing/application/{applicationId}")]
-        public Task<IActionResult> GetManufactureDrawing(string applicationId) => GetByAppId("BoilerManufactureDrawing", applicationId);
+        public Task<IActionResult> GetManufactureDrawing(string applicationId) => GetByAppId(AppConstants.ApplicationTypeNames.BoilerDrawingRegistration, applicationId);
 
         [HttpGet("api/BoilerManufactureDrawing/all")]
-        public Task<IActionResult> GetAllManufactureDrawing() => GetAllByType("BoilerManufactureDrawing");
+        public Task<IActionResult> GetAllManufactureDrawing() => GetAllByType(AppConstants.ApplicationTypeNames.BoilerDrawingRegistration);
 
         // ── Hazardous Worker Registration ────────────────────────────────────
         [HttpPost("api/HazardousWorker/create")]
         public Task<IActionResult> CreateHazardousWorker([FromBody] JsonElement body) => CreateCertificate(AppConstants.ApplicationTypeNames.BoilerHazardousWorkerRegistration, "HZW", body);
 
         [HttpGet("api/HazardousWorker/application/{applicationId}")]
-        public Task<IActionResult> GetHazardousWorker(string applicationId) => GetByAppId("HazardousWorker", applicationId);
+        public Task<IActionResult> GetHazardousWorker(string applicationId) => GetByAppId(AppConstants.ApplicationTypeNames.BoilerHazardousWorkerRegistration, applicationId);
 
         [HttpGet("api/HazardousWorker/all")]
-        public Task<IActionResult> GetAllHazardousWorker() => GetAllByType("HazardousWorker");
+        public Task<IActionResult> GetAllHazardousWorker() => GetAllByType(AppConstants.ApplicationTypeNames.BoilerHazardousWorkerRegistration);
     }
 }
