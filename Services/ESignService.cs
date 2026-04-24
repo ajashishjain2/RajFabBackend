@@ -14,6 +14,7 @@ using Microsoft.Extensions.Caching.Memory;
 using RajFabAPI.Data;
 using RajFabAPI.DTOs;
 using RajFabAPI.Models;
+using RajFabAPI.Models.BoilerModels;
 using RajFabAPI.Models.FactoryModels;
 using RajFabAPI.Services.Interface;
 using Serilog.Context;
@@ -56,6 +57,15 @@ namespace RajFabAPI.Services
         private readonly IBoilerRegistartionService _boilerRegistrationService;
         private readonly IManagerChangeService _managerChangeService;
         private readonly INonHazardousFactoryRegistrationService _nonHazardousFactoryRegistrationService;
+        private readonly IBoilerManufactureService _boilerManufactureService;
+        private readonly IBoilerRepairerService _boilerRepairerService;
+        private readonly ISteamPipeLineApplicationService _steamPipeLineService;
+        private readonly IEconomiserService _economiserService;
+        private readonly IWelderApplicationService _welderService;
+        private readonly ISMTCRegistrationService _smtcService;
+        private readonly IBoilerDrawingService _boilerDrawingService;
+        private readonly ICompetantPersonRegistartionService _competentPersonService;
+        private readonly ICompetantPersonEquipmentRegistartionService _competentEquipmentService;
 
         public ESignService(
             IMemoryCache cache, IEstablishmentRegistrationService estRegService, ApplicationDbContext db, IConfiguration config,
@@ -68,7 +78,16 @@ namespace RajFabAPI.Services
             IWebHostEnvironment environment,
             IBoilerRegistartionService boilerRegistrationService,
             IManagerChangeService managerChangeService,
-            INonHazardousFactoryRegistrationService nonHazardousFactoryRegistrationService)
+            INonHazardousFactoryRegistrationService nonHazardousFactoryRegistrationService,
+            IBoilerManufactureService boilerManufactureService,
+            IBoilerRepairerService boilerRepairerService,
+            ISteamPipeLineApplicationService steamPipeLineService,
+            IEconomiserService economiserService,
+            IWelderApplicationService welderService,
+            ISMTCRegistrationService smtcService,
+            IBoilerDrawingService boilerDrawingService,
+            ICompetantPersonRegistartionService competentPersonService,
+            ICompetantPersonEquipmentRegistartionService competentEquipmentService)
         {
             _logger = logger;
             _cache = cache;
@@ -86,6 +105,15 @@ namespace RajFabAPI.Services
             _boilerRegistrationService = boilerRegistrationService;
             _managerChangeService = managerChangeService;
             _nonHazardousFactoryRegistrationService = nonHazardousFactoryRegistrationService;
+            _boilerManufactureService = boilerManufactureService;
+            _boilerRepairerService = boilerRepairerService;
+            _steamPipeLineService = steamPipeLineService;
+            _economiserService = economiserService;
+            _welderService = welderService;
+            _smtcService = smtcService;
+            _boilerDrawingService = boilerDrawingService;
+            _competentPersonService = competentPersonService;
+            _competentEquipmentService = competentEquipmentService;
         }
 
         public async Task<string> GenerateESignHtmlAsync(string applicationId)
@@ -406,6 +434,158 @@ namespace RajFabAPI.Services
                                     _logger.LogError("PDF file not found at path: {FilePath}", filePath);
                                     throw new Exception("Generated PDF not found");
                                 }
+
+                                pdfBytes = await File.ReadAllBytesAsync(filePath);
+                            }
+                            else if (applicationData.ModuleName == ApplicationTypeNames.BoilerManufactureRegistration ||
+                                     applicationData.ModuleName == ApplicationTypeNames.BoilerManufactureAmend ||
+                                     applicationData.ModuleName == ApplicationTypeNames.BoilerManufactureRenewal)
+                            {
+                                _logger.LogInformation("Processing Boiler Manufacture Registration PDF generation");
+
+                                var filePath = await _boilerManufactureService.GenerateManufacturePdfAsync(applicationId);
+
+                                if (!File.Exists(filePath))
+                                    throw new Exception("Generated PDF not found");
+
+                                pdfBytes = await File.ReadAllBytesAsync(filePath);
+                            }
+                            else if (applicationData.ModuleName == ApplicationTypeNames.BoilerRepairerRegistration ||
+                                     applicationData.ModuleName == ApplicationTypeNames.BoilerRepairerRenewal)
+                            {
+                                _logger.LogInformation("Processing Boiler Repairer Registration PDF generation");
+
+                                var filePath = await _boilerRepairerService.GenerateRepairerPdfAsync(applicationId);
+
+                                if (!File.Exists(filePath))
+                                    throw new Exception("Generated PDF not found");
+
+                                pdfBytes = await File.ReadAllBytesAsync(filePath);
+                            }
+                            else if (applicationData.ModuleName == ApplicationTypeNames.Stplregistration ||
+                                     applicationData.ModuleName == ApplicationTypeNames.StplAmendment ||
+                                     applicationData.ModuleName == ApplicationTypeNames.Stplrenewal)
+                            {
+                                _logger.LogInformation("Processing STPL Registration PDF generation");
+
+                                var filePath = await _steamPipeLineService.GenerateStplPdfAsync(applicationId);
+
+                                if (!File.Exists(filePath))
+                                    throw new Exception("Generated PDF not found");
+
+                                pdfBytes = await File.ReadAllBytesAsync(filePath);
+                            }
+                            else if (applicationData.ModuleName == ApplicationTypeNames.EconomiserRegistration ||
+                                     applicationData.ModuleName == ApplicationTypeNames.Economiserrenewal)
+                            {
+                                _logger.LogInformation("Processing Economiser Registration PDF generation");
+
+                                var filePath = await _economiserService.GenerateEconomiserPdfAsync(applicationId);
+
+                                if (!File.Exists(filePath))
+                                    throw new Exception("Generated PDF not found");
+
+                                pdfBytes = await File.ReadAllBytesAsync(filePath);
+                            }
+                            else if (applicationData.ModuleName == ApplicationTypeNames.WelderRegistration ||
+                                     applicationData.ModuleName == ApplicationTypeNames.WelderRenewal)
+                            {
+                                _logger.LogInformation("Processing Welder Registration PDF generation");
+
+                                var filePath = await _welderService.GenerateWelderPdfAsync(applicationId);
+
+                                if (!File.Exists(filePath))
+                                    throw new Exception("Generated PDF not found");
+
+                                pdfBytes = await File.ReadAllBytesAsync(filePath);
+                            }
+                            else if (applicationData.ModuleName == ApplicationTypeNames.SMTCRegistration ||
+                                     applicationData.ModuleName == ApplicationTypeNames.BoilerSmtc)
+                            {
+                                _logger.LogInformation("Processing SMTC Registration PDF generation");
+
+                                var filePath = await _smtcService.GenerateSmtcPdfAsync(applicationId);
+
+                                if (!File.Exists(filePath))
+                                    throw new Exception("Generated PDF not found");
+
+                                pdfBytes = await File.ReadAllBytesAsync(filePath);
+                            }
+                            else if (applicationData.ModuleName == ApplicationTypeNames.BoilerDrawingRegistration ||
+                                     applicationData.ModuleName == ApplicationTypeNames.BoierDrawingRenewal)
+                            {
+                                _logger.LogInformation("Processing Boiler Drawing Registration PDF generation");
+
+                                var filePath = await _boilerDrawingService.GenerateDrawingPdfAsync(applicationId);
+
+                                if (!File.Exists(filePath))
+                                    throw new Exception("Generated PDF not found");
+
+                                pdfBytes = await File.ReadAllBytesAsync(filePath);
+                            }
+                            else if (applicationData.ModuleName == ApplicationTypeNames.CompetentPersonRegistration)
+                            {
+                                _logger.LogInformation("Processing Competent Person Registration PDF generation");
+
+                                var filePath = await _competentPersonService.GenerateCompetentPersonPdfAsync(applicationId);
+
+                                if (!File.Exists(filePath))
+                                    throw new Exception("Generated PDF not found");
+
+                                pdfBytes = await File.ReadAllBytesAsync(filePath);
+                            }
+                            else if (applicationData.ModuleName == ApplicationTypeNames.CompetentPersonEquipment)
+                            {
+                                _logger.LogInformation("Processing Competent Person Equipment Registration PDF generation");
+
+                                var filePath = await _competentEquipmentService.GenerateCompetentEquipmentPdfAsync(applicationId);
+
+                                if (!File.Exists(filePath))
+                                    throw new Exception("Generated PDF not found");
+
+                                pdfBytes = await File.ReadAllBytesAsync(filePath);
+                            }
+                            else if (applicationData.ModuleName == ApplicationTypeNames.BoilerBoeAttendant ||
+                                     applicationData.ModuleName == ApplicationTypeNames.BoilerFoeAttendant ||
+                                     applicationData.ModuleName == ApplicationTypeNames.BoilerAttendant ||
+                                     applicationData.ModuleName == ApplicationTypeNames.BoilerFoAttendant ||
+                                     applicationData.ModuleName == ApplicationTypeNames.BoilerComponentFitting ||
+                                     applicationData.ModuleName == ApplicationTypeNames.BoilerManufactureDrawing ||
+                                     applicationData.ModuleName == ApplicationTypeNames.BoilerHazardousWorkerRegistration)
+                            {
+                                _logger.LogInformation("Processing Boiler Certificate Form PDF generation for module: {Module}", applicationData.ModuleName);
+
+                                var certApp = await _db.Set<BoilerCertificateApplication>()
+                                    .FirstOrDefaultAsync(x => x.ApplicationId == applicationId);
+
+                                if (certApp == null)
+                                    throw new Exception("Boiler certificate application not found");
+
+                                if (string.IsNullOrEmpty(certApp.ApplicationPDFUrl))
+                                    throw new Exception("Application PDF not yet generated. Please submit the form first.");
+
+                                string relativePath = certApp.ApplicationPDFUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+                                    ? new Uri(certApp.ApplicationPDFUrl).AbsolutePath.TrimStart('/')
+                                    : certApp.ApplicationPDFUrl.TrimStart('/');
+
+                                var physicalPath = Path.Combine(_environment.WebRootPath, relativePath);
+
+                                if (!File.Exists(physicalPath))
+                                    throw new Exception("Application PDF file not found on disk.");
+
+                                pdfBytes = await File.ReadAllBytesAsync(physicalPath);
+                            }
+                            else if (applicationData.ModuleName == ApplicationTypeNames.BoilerRepair ||
+                                     applicationData.ModuleName == ApplicationTypeNames.BoilerModification ||
+                                     applicationData.ModuleName == ApplicationTypeNames.BoilerClosure ||
+                                     applicationData.ModuleName == ApplicationTypeNames.BoilerInspection)
+                            {
+                                _logger.LogInformation("Processing Boiler Repair/Modification/Closure PDF using BoilerRegistrationService for module: {Module}", applicationData.ModuleName);
+
+                                var filePath = await _boilerRegistrationService.GenerateBoilerApplicationPdfAsync(applicationId);
+
+                                if (!File.Exists(filePath))
+                                    throw new Exception("Generated PDF not found");
 
                                 pdfBytes = await File.ReadAllBytesAsync(filePath);
                             }
@@ -1168,6 +1348,60 @@ namespace RajFabAPI.Services
                 {
                     await _boilerRegistrationService.GenerateBoilerApplicationPdfAsync(applicationId);
                 }
+                else if (Module.Name == ApplicationTypeNames.BoilerManufactureRegistration ||
+                         Module.Name == ApplicationTypeNames.BoilerManufactureAmend ||
+                         Module.Name == ApplicationTypeNames.BoilerManufactureRenewal)
+                {
+                    await _boilerManufactureService.GenerateManufacturePdfAsync(applicationId);
+                }
+                else if (Module.Name == ApplicationTypeNames.BoilerRepairerRegistration ||
+                         Module.Name == ApplicationTypeNames.BoilerRepairerRenewal)
+                {
+                    await _boilerRepairerService.GenerateRepairerPdfAsync(applicationId);
+                }
+                else if (Module.Name == ApplicationTypeNames.Stplregistration ||
+                         Module.Name == ApplicationTypeNames.StplAmendment ||
+                         Module.Name == ApplicationTypeNames.Stplrenewal)
+                {
+                    await _steamPipeLineService.GenerateStplPdfAsync(applicationId);
+                }
+                else if (Module.Name == ApplicationTypeNames.EconomiserRegistration ||
+                         Module.Name == ApplicationTypeNames.Economiserrenewal)
+                {
+                    await _economiserService.GenerateEconomiserPdfAsync(applicationId);
+                }
+                else if (Module.Name == ApplicationTypeNames.WelderRegistration ||
+                         Module.Name == ApplicationTypeNames.WelderRenewal)
+                {
+                    await _welderService.GenerateWelderPdfAsync(applicationId);
+                }
+                else if (Module.Name == ApplicationTypeNames.SMTCRegistration ||
+                         Module.Name == ApplicationTypeNames.BoilerSmtc)
+                {
+                    await _smtcService.GenerateSmtcPdfAsync(applicationId);
+                }
+                else if (Module.Name == ApplicationTypeNames.BoilerDrawingRegistration ||
+                         Module.Name == ApplicationTypeNames.BoierDrawingRenewal)
+                {
+                    await _boilerDrawingService.GenerateDrawingPdfAsync(applicationId);
+                }
+                else if (Module.Name == ApplicationTypeNames.CompetentPersonRegistration)
+                {
+                    await _competentPersonService.GenerateCompetentPersonPdfAsync(applicationId);
+                }
+                else if (Module.Name == ApplicationTypeNames.CompetentPersonEquipment)
+                {
+                    await _competentEquipmentService.GenerateCompetentEquipmentPdfAsync(applicationId);
+                }
+                else if (Module.Name == ApplicationTypeNames.BoilerRepair ||
+                         Module.Name == ApplicationTypeNames.BoilerModification ||
+                         Module.Name == ApplicationTypeNames.BoilerClosure ||
+                         Module.Name == ApplicationTypeNames.BoilerInspection)
+                {
+                    await _boilerRegistrationService.GenerateBoilerApplicationPdfAsync(applicationId);
+                }
+                // BOE / FOE / BO Attendant / FO Attendant / Component / Drawing / Hazardous Worker
+                // use stored PDF from BoilerCertificateApplications — no regeneration needed here
                 else if (Module.Name == ApplicationTypeNames.FactoryNonHazardous)
                 {
                     await _nonHazardousFactoryRegistrationService.GenerateNonHazardousPdfAsync(Guid.Parse(applicationId));

@@ -5,6 +5,7 @@ using RajFabAPI.Data;
 using RajFabAPI.DTOs;
 using RajFabAPI.Models;
 using RajFabAPI.Models.BoilerModels;
+using RajFabAPI.Models.CompetentPerson;
 using RajFabAPI.Models.FactoryModels;
 using RajFabAPI.Services.Interface;
 using Serilog.Context;
@@ -868,8 +869,44 @@ namespace RajFabAPI.Services
                     int totalWorkers = 0;
                     Guid? factoryTypeId = null;
                     Guid? subDivisionId = null;
-                    string applicationUrl = null;
+                    string? applicationUrl = null;
                     Guid? factoryCategoryId = null;
+
+                    // Flag: boiler modules use BoilerCategoryMasterId in workflows (not FactoryCategoryId)
+                    // and do not use the OfficeApplicationArea lookup — workflow is resolved by ModuleId only.
+                    bool isBoilerModule =
+                        module.Name == ApplicationTypeNames.BoilerRegistration ||
+                        module.Name == ApplicationTypeNames.BoilerAmendment ||
+                        module.Name == ApplicationTypeNames.BoilerRenewal ||
+                        module.Name == ApplicationTypeNames.BoilerManufactureRegistration ||
+                        module.Name == ApplicationTypeNames.BoilerManufactureAmend ||
+                        module.Name == ApplicationTypeNames.BoilerManufactureRenewal ||
+                        module.Name == ApplicationTypeNames.BoilerRepairerRegistration ||
+                        module.Name == ApplicationTypeNames.BoilerRepairerRenewal ||
+                        module.Name == ApplicationTypeNames.Stplregistration ||
+                        module.Name == ApplicationTypeNames.StplAmendment ||
+                        module.Name == ApplicationTypeNames.Stplrenewal ||
+                        module.Name == ApplicationTypeNames.EconomiserRegistration ||
+                        module.Name == ApplicationTypeNames.Economiserrenewal ||
+                        module.Name == ApplicationTypeNames.WelderRegistration ||
+                        module.Name == ApplicationTypeNames.WelderRenewal ||
+                        module.Name == ApplicationTypeNames.SMTCRegistration ||
+                        module.Name == ApplicationTypeNames.BoilerSmtc ||
+                        module.Name == ApplicationTypeNames.BoilerDrawingRegistration ||
+                        module.Name == ApplicationTypeNames.BoierDrawingRenewal ||
+                        module.Name == ApplicationTypeNames.CompetentPersonRegistration ||
+                        module.Name == ApplicationTypeNames.CompetentPersonEquipment ||
+                        module.Name == ApplicationTypeNames.BoilerRepair ||
+                        module.Name == ApplicationTypeNames.BoilerModification ||
+                        module.Name == ApplicationTypeNames.BoilerClosure ||
+                        module.Name == ApplicationTypeNames.BoilerInspection ||
+                        module.Name == ApplicationTypeNames.BoilerBoeAttendant ||
+                        module.Name == ApplicationTypeNames.BoilerFoeAttendant ||
+                        module.Name == ApplicationTypeNames.BoilerAttendant ||
+                        module.Name == ApplicationTypeNames.BoilerFoAttendant ||
+                        module.Name == ApplicationTypeNames.BoilerComponentFitting ||
+                        module.Name == ApplicationTypeNames.BoilerManufactureDrawing ||
+                        module.Name == ApplicationTypeNames.BoilerHazardousWorkerRegistration;
 
                     using var transaction = await _db.Database.BeginTransactionAsync();
 
@@ -1434,18 +1471,178 @@ namespace RajFabAPI.Services
                         totalWorkers = 60;
                         factoryTypeId = Guid.Parse("C3AE3BD6-E45D-4D61-A09C-25365A7EA099");
 
-                        _logger.LogInformation(
-                            "BoilerRegistration Workers: {Workers}, FactoryTypeId: {FactoryTypeId}, SubDivisionId: {SubDivisionId}",
-                            totalWorkers,
-                            factoryTypeId,
-                            subDivisionId
-                        );
-
                         boilerReg.IsESignCompleted = true;
                         boilerReg.UpdatedAt = DateTime.Now;
                         applicationUrl = boilerReg.ApplicationPDFUrl;
 
                         _logger.LogInformation("BoilerRegistration ESign completed for ApplicationId: {ApplicationId}", appReg.ApplicationId);
+                    }
+                    else if (module.Name == ApplicationTypeNames.BoilerManufactureRegistration ||
+                             module.Name == ApplicationTypeNames.BoilerManufactureAmend ||
+                             module.Name == ApplicationTypeNames.BoilerManufactureRenewal)
+                    {
+                        var reg = await _db.Set<BoilerManufactureRegistration>()
+                            .FirstOrDefaultAsync(x => x.ApplicationId == appReg.ApplicationId);
+                        if (reg == null) return false;
+
+                        reg.IsESignCompleted = true;
+                        reg.UpdatedAt = DateTime.Now;
+                        applicationUrl = reg.ApplicationPDFUrl;
+                        totalWorkers = 60;
+                        factoryTypeId = Guid.Parse("C3AE3BD6-E45D-4D61-A09C-25365A7EA099");
+                        subDivisionId = Guid.Parse("00000000-0000-0000-0000-000000000001"); // fallback; workflow will use factoryTypeId
+                        _logger.LogInformation("BoilerManufactureRegistration ESign completed for ApplicationId: {ApplicationId}", appReg.ApplicationId);
+                    }
+                    else if (module.Name == ApplicationTypeNames.BoilerRepairerRegistration ||
+                             module.Name == ApplicationTypeNames.BoilerRepairerRenewal)
+                    {
+                        var reg = await _db.Set<BoilerRepairerRegistration>()
+                            .FirstOrDefaultAsync(x => x.ApplicationId == appReg.ApplicationId);
+                        if (reg == null) return false;
+
+                        reg.IsESignCompleted = true;
+                        reg.UpdatedAt = DateTime.Now;
+                        applicationUrl = reg.ApplicationPDFUrl;
+                        totalWorkers = 60;
+                        factoryTypeId = Guid.Parse("C3AE3BD6-E45D-4D61-A09C-25365A7EA099");
+                        _logger.LogInformation("BoilerRepairerRegistration ESign completed for ApplicationId: {ApplicationId}", appReg.ApplicationId);
+                    }
+                    else if (module.Name == ApplicationTypeNames.Stplregistration ||
+                             module.Name == ApplicationTypeNames.StplAmendment ||
+                             module.Name == ApplicationTypeNames.Stplrenewal)
+                    {
+                        var reg = await _db.Set<SteamPipeLineApplication>()
+                            .FirstOrDefaultAsync(x => x.ApplicationId == appReg.ApplicationId);
+                        if (reg == null) return false;
+
+                        reg.IsESignCompleted = true;
+                        reg.UpdatedAt = DateTime.Now;
+                        applicationUrl = reg.ApplicationPDFUrl;
+                        totalWorkers = 60;
+                        factoryTypeId = Guid.Parse("C3AE3BD6-E45D-4D61-A09C-25365A7EA099");
+                        _logger.LogInformation("STPL ESign completed for ApplicationId: {ApplicationId}", appReg.ApplicationId);
+                    }
+                    else if (module.Name == ApplicationTypeNames.EconomiserRegistration ||
+                             module.Name == ApplicationTypeNames.Economiserrenewal)
+                    {
+                        var reg = await _db.Set<EconomiserRegistration>()
+                            .FirstOrDefaultAsync(x => x.ApplicationId == appReg.ApplicationId);
+                        if (reg == null) return false;
+
+                        reg.IsESignCompleted = true;
+                        reg.UpdatedDate = DateTime.Now;
+                        applicationUrl = reg.ApplicationPDFUrl;
+                        totalWorkers = 60;
+                        factoryTypeId = Guid.Parse("C3AE3BD6-E45D-4D61-A09C-25365A7EA099");
+                        _logger.LogInformation("EconomiserRegistration ESign completed for ApplicationId: {ApplicationId}", appReg.ApplicationId);
+                    }
+                    else if (module.Name == ApplicationTypeNames.WelderRegistration ||
+                             module.Name == ApplicationTypeNames.WelderRenewal)
+                    {
+                        var reg = await _db.Set<WelderApplication>()
+                            .FirstOrDefaultAsync(x => x.ApplicationId == appReg.ApplicationId);
+                        if (reg == null) return false;
+
+                        reg.IsESignCompleted = true;
+                        reg.UpdatedDate = DateTime.Now;
+                        applicationUrl = reg.ApplicationPDFUrl;
+                        totalWorkers = 60;
+                        factoryTypeId = Guid.Parse("C3AE3BD6-E45D-4D61-A09C-25365A7EA099");
+                        _logger.LogInformation("WelderApplication ESign completed for ApplicationId: {ApplicationId}", appReg.ApplicationId);
+                    }
+                    else if (module.Name == ApplicationTypeNames.SMTCRegistration ||
+                             module.Name == ApplicationTypeNames.BoilerSmtc)
+                    {
+                        var reg = await _db.Set<SMTCRegistration>()
+                            .FirstOrDefaultAsync(x => x.ApplicationId == appReg.ApplicationId);
+                        if (reg == null) return false;
+
+                        reg.IsESignCompleted = true;
+                        reg.UpdatedAt = DateTime.Now;
+                        applicationUrl = reg.ApplicationPDFUrl;
+                        totalWorkers = 60;
+                        factoryTypeId = Guid.Parse("C3AE3BD6-E45D-4D61-A09C-25365A7EA099");
+                        _logger.LogInformation("SMTCRegistration ESign completed for ApplicationId: {ApplicationId}", appReg.ApplicationId);
+                    }
+                    else if (module.Name == ApplicationTypeNames.BoilerDrawingRegistration ||
+                             module.Name == ApplicationTypeNames.BoierDrawingRenewal)
+                    {
+                        var reg = await _db.Set<BoilerDrawingApplication>()
+                            .FirstOrDefaultAsync(x => x.ApplicationId == appReg.ApplicationId);
+                        if (reg == null) return false;
+
+                        reg.IsESignCompleted = true;
+                        reg.UpdatedDate = DateTime.Now;
+                        applicationUrl = reg.ApplicationPDFUrl;
+                        totalWorkers = 60;
+                        factoryTypeId = Guid.Parse("C3AE3BD6-E45D-4D61-A09C-25365A7EA099");
+                        _logger.LogInformation("BoilerDrawingApplication ESign completed for ApplicationId: {ApplicationId}", appReg.ApplicationId);
+                    }
+                    else if (module.Name == ApplicationTypeNames.CompetentPersonRegistration)
+                    {
+                        var reg = await _db.Set<CompetentPersonRegistration>()
+                            .FirstOrDefaultAsync(x => x.ApplicationId == appReg.ApplicationId);
+                        if (reg == null) return false;
+
+                        reg.IsESignCompleted = true;
+                        reg.UpdatedAt = DateTime.Now;
+                        applicationUrl = reg.ApplicationPDFUrl;
+                        totalWorkers = 60;
+                        factoryTypeId = Guid.Parse("C3AE3BD6-E45D-4D61-A09C-25365A7EA099");
+                        _logger.LogInformation("CompetentPersonRegistration ESign completed for ApplicationId: {ApplicationId}", appReg.ApplicationId);
+                    }
+                    else if (module.Name == ApplicationTypeNames.CompetentPersonEquipment)
+                    {
+                        var reg = await _db.Set<CompetentEquipmentRegistration>()
+                            .FirstOrDefaultAsync(x => x.ApplicationId == appReg.ApplicationId);
+                        if (reg == null) return false;
+
+                        reg.IsESignCompleted = true;
+                        reg.UpdatedAt = DateTime.Now;
+                        applicationUrl = reg.ApplicationPDFUrl;
+                        totalWorkers = 60;
+                        factoryTypeId = Guid.Parse("C3AE3BD6-E45D-4D61-A09C-25365A7EA099");
+                        _logger.LogInformation("CompetentEquipmentRegistration ESign completed for ApplicationId: {ApplicationId}", appReg.ApplicationId);
+                    }
+                    else if (module.Name == ApplicationTypeNames.BoilerBoeAttendant ||
+                             module.Name == ApplicationTypeNames.BoilerFoeAttendant ||
+                             module.Name == ApplicationTypeNames.BoilerAttendant ||
+                             module.Name == ApplicationTypeNames.BoilerFoAttendant ||
+                             module.Name == ApplicationTypeNames.BoilerComponentFitting ||
+                             module.Name == ApplicationTypeNames.BoilerManufactureDrawing ||
+                             module.Name == ApplicationTypeNames.BoilerHazardousWorkerRegistration)
+                    {
+                        var certApp = await _db.Set<BoilerCertificateApplication>()
+                            .FirstOrDefaultAsync(x => x.ApplicationId == appReg.ApplicationId);
+                        if (certApp != null)
+                        {
+                            certApp.IsESignCompleted = true;
+                            certApp.UpdatedAt = DateTime.Now;
+                            applicationUrl = certApp.ApplicationPDFUrl;
+                        }
+                        totalWorkers = 60;
+                        factoryTypeId = Guid.Parse("C3AE3BD6-E45D-4D61-A09C-25365A7EA099");
+                        _logger.LogInformation("BoilerCertificateApplication ESign completed for ApplicationId: {ApplicationId}", appReg.ApplicationId);
+                    }
+                    else if (module.Name == ApplicationTypeNames.BoilerRepair ||
+                             module.Name == ApplicationTypeNames.BoilerModification ||
+                             module.Name == ApplicationTypeNames.BoilerClosure ||
+                             module.Name == ApplicationTypeNames.BoilerInspection)
+                    {
+                        var boilerReg = await _db.Set<BoilerRegistration>()
+                            .Include(b => b.BoilerDetail)
+                            .FirstOrDefaultAsync(x => x.ApplicationId == appReg.ApplicationId);
+                        if (boilerReg != null)
+                        {
+                            boilerReg.IsESignCompleted = true;
+                            boilerReg.UpdatedAt = DateTime.Now;
+                            applicationUrl = boilerReg.ApplicationPDFUrl;
+                            if (boilerReg.BoilerDetail?.SubDivisionId != null)
+                                subDivisionId = boilerReg.BoilerDetail.SubDivisionId.Value;
+                        }
+                        totalWorkers = 60;
+                        factoryTypeId = Guid.Parse("C3AE3BD6-E45D-4D61-A09C-25365A7EA099");
+                        _logger.LogInformation("Boiler Repair/Modification/Closure ESign completed for ApplicationId: {ApplicationId}", appReg.ApplicationId);
                     }
                     else
                     {
@@ -1492,48 +1689,69 @@ namespace RajFabAPI.Services
                         return true;
                     }
 
-                    _logger.LogInformation("Determining WorkerRange for workers: {Workers}", totalWorkers);
+                    ApplicationWorkFlow? workflow = null;
 
-                    var workerRange = await _db.Set<WorkerRange>()
-                        .FirstOrDefaultAsync(wr =>
-                            totalWorkers >= wr.MinWorkers &&
-                            totalWorkers <= wr.MaxWorkers);
-
-                    if (workerRange != null)
+                    if (isBoilerModule)
                     {
-                        factoryCategoryId = await _db.Set<FactoryCategory>()
-                            .Where(fc =>
-                                fc.WorkerRangeId == workerRange.Id &&
-                                fc.FactoryTypeId == factoryTypeId)
-                            .Select(fc => (Guid?)fc.Id)
+                        // Boiler workflows use BoilerCategoryMasterId (not FactoryCategoryId) and are
+                        // not tied to OfficeApplicationArea city lookups — find by ModuleId only.
+                        workflow = await _db.Set<ApplicationWorkFlow>()
+                            .Where(wf => wf.ModuleId == appReg.ModuleId && wf.IsActive)
                             .FirstOrDefaultAsync();
+
+                        if (workflow == null)
+                        {
+                            _logger.LogWarning("Boiler workflow not found for ModuleId: {ModuleId}", appReg.ModuleId);
+                            return false;
+                        }
+
+                        _logger.LogInformation("Boiler workflow resolved directly by ModuleId: {WorkflowId}", workflow.Id);
                     }
-
-                    _logger.LogInformation("FactoryCategoryId resolved: {FactoryCategoryId}", factoryCategoryId);
-
-                    var officeId = await _db.Set<OfficeApplicationArea>()
-                        .Where(oaa => oaa.CityId == subDivisionId)
-                        .Select(oaa => (Guid?)oaa.OfficeId)
-                        .FirstOrDefaultAsync();
-
-                    if (!officeId.HasValue)
+                    else
                     {
-                        _logger.LogWarning("Office not found for SubDivisionId: {SubDivisionId}", subDivisionId);
-                        return false;
-                    }
+                        _logger.LogInformation("Determining WorkerRange for workers: {Workers}", totalWorkers);
 
-                    _logger.LogInformation("OfficeId resolved: {OfficeId}", officeId);
+                        var workerRange = await _db.Set<WorkerRange>()
+                            .FirstOrDefaultAsync(wr =>
+                                totalWorkers >= wr.MinWorkers &&
+                                totalWorkers <= wr.MaxWorkers);
 
-                    var workflow = await _db.Set<ApplicationWorkFlow>()
-                        .FirstOrDefaultAsync(wf =>
-                            wf.ModuleId == appReg.ModuleId &&
-                            wf.FactoryCategoryId == factoryCategoryId &&
-                            wf.OfficeId == officeId.Value);
+                        if (workerRange != null)
+                        {
+                            factoryCategoryId = await _db.Set<FactoryCategory>()
+                                .Where(fc =>
+                                    fc.WorkerRangeId == workerRange.Id &&
+                                    fc.FactoryTypeId == factoryTypeId)
+                                .Select(fc => (Guid?)fc.Id)
+                                .FirstOrDefaultAsync();
+                        }
 
-                    if (workflow == null)
-                    {
-                        _logger.LogWarning("Workflow not found for ModuleId: {ModuleId}", appReg.ModuleId);
-                        return false;
+                        _logger.LogInformation("FactoryCategoryId resolved: {FactoryCategoryId}", factoryCategoryId);
+
+                        var officeId = await _db.Set<OfficeApplicationArea>()
+                            .Where(oaa => oaa.CityId == subDivisionId)
+                            .Select(oaa => (Guid?)oaa.OfficeId)
+                            .FirstOrDefaultAsync();
+
+                        if (!officeId.HasValue)
+                        {
+                            _logger.LogWarning("Office not found for SubDivisionId: {SubDivisionId}", subDivisionId);
+                            return false;
+                        }
+
+                        _logger.LogInformation("OfficeId resolved: {OfficeId}", officeId);
+
+                        workflow = await _db.Set<ApplicationWorkFlow>()
+                            .FirstOrDefaultAsync(wf =>
+                                wf.ModuleId == appReg.ModuleId &&
+                                wf.FactoryCategoryId == factoryCategoryId &&
+                                wf.OfficeId == officeId.Value);
+
+                        if (workflow == null)
+                        {
+                            _logger.LogWarning("Workflow not found for ModuleId: {ModuleId}", appReg.ModuleId);
+                            return false;
+                        }
                     }
 
                     var workflowLevel = await _db.Set<ApplicationWorkFlowLevel>()
@@ -1591,7 +1809,7 @@ namespace RajFabAPI.Services
 
                     _logger.LogInformation("Transaction committed successfully");
 
-                    if (pdfBytes != null)
+                    if (pdfBytes != null && !string.IsNullOrEmpty(applicationUrl))
                     {
                         _logger.LogInformation("Overwriting existing PDF at: {Url}", applicationUrl);
                         await OverwriteExistingPdfAsync(applicationUrl, pdfBytes);

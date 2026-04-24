@@ -29,5 +29,7 @@ namespace RajFabAPI.Models.BoilerModels
         public DateTime? UpdatedAt { get; set; }
 
         public string? ApplicationPDFUrl { get; set; }
+        public bool IsESignCompleted { get; set; } = false;
+        public bool IsPaymentCompleted { get; set; } = false;
     }
 }
