@@ -74,31 +74,59 @@ namespace RajFabAPI.Services
             });
         }
 
-        /// <summary>Fetch boiler registration status keyed by ApplicationRegistrationId.</summary>
+        /// <summary>Fetch boiler registration status keyed by ApplicationRegistrationId using raw SQL (avoids EF Core CTEs).</summary>
         private async Task<Dictionary<string, string>> GetApplicationStatusesAsync(IEnumerable<string> appRegIds)
         {
             var ids = appRegIds.Distinct().ToList();
             if (!ids.Any()) return new Dictionary<string, string>();
 
-            // ApplicationRegistrations.Id → ApplicationId → BoilerRegistrations.Status
-            var appRegs = await _db.ApplicationRegistrations
-                .Where(r => ids.Contains(r.Id))
-                .Select(r => new { r.Id, r.ApplicationId })
-                .ToListAsync();
+            return await WithConnectionAsync(async conn =>
+            {
+                // Step 1: ApplicationRegistrations.Id → ApplicationId
+                var appRegs = new List<(string Id, string? ApplicationId)>();
+                using (var cmd = conn.CreateCommand())
+                {
+                    var paramNames = ids.Select((_, i) => $"@rid{i}").ToList();
+                    cmd.CommandText = $"SELECT Id, ApplicationId FROM ApplicationRegistrations WHERE Id IN ({string.Join(",", paramNames)})";
+                    for (int i = 0; i < ids.Count; i++)
+                        cmd.Parameters.Add(Param(cmd, $"@rid{i}", ids[i]));
 
-            var appIds = appRegs.Select(r => r.ApplicationId).Where(a => a != null).ToList();
+                    using var reader = await ((System.Data.Common.DbCommand)cmd).ExecuteReaderAsync();
+                    while (await reader.ReadAsync())
+                    {
+                        var id = reader.IsDBNull(0) ? "" : reader.GetString(0);
+                        var appId = reader.IsDBNull(1) ? null : reader.GetString(1);
+                        appRegs.Add((id, appId));
+                    }
+                }
 
-            var boilerStatuses = await _db.BoilerRegistrations
-                .Where(b => appIds.Contains(b.ApplicationId))
-                .Select(b => new { b.ApplicationId, b.Status })
-                .ToListAsync();
+                var appIds = appRegs.Select(r => r.ApplicationId).Where(a => a != null).Distinct().ToList();
+                if (!appIds.Any())
+                    return appRegs.ToDictionary(r => r.Id, _ => "");
 
-            var statusByAppId = boilerStatuses.ToDictionary(b => b.ApplicationId!, b => b.Status ?? "");
+                // Step 2: ApplicationId → Status from BoilerRegistrations
+                var statusByAppId = new Dictionary<string, string>();
+                using (var cmd = conn.CreateCommand())
+                {
+                    var paramNames = appIds.Select((_, i) => $"@aid{i}").ToList();
+                    cmd.CommandText = $"SELECT ApplicationId, Status FROM BoilerRegistrations WHERE ApplicationId IN ({string.Join(",", paramNames)})";
+                    for (int i = 0; i < appIds.Count; i++)
+                        cmd.Parameters.Add(Param(cmd, $"@aid{i}", appIds[i]!));
 
-            return appRegs.ToDictionary(
-                r => r.Id,
-                r => r.ApplicationId != null && statusByAppId.TryGetValue(r.ApplicationId, out var s) ? s : ""
-            );
+                    using var reader = await ((System.Data.Common.DbCommand)cmd).ExecuteReaderAsync();
+                    while (await reader.ReadAsync())
+                    {
+                        var appId = reader.IsDBNull(0) ? "" : reader.GetString(0);
+                        var status = reader.IsDBNull(1) ? "" : reader.GetString(1);
+                        statusByAppId[appId] = status;
+                    }
+                }
+
+                return appRegs.ToDictionary(
+                    r => r.Id,
+                    r => r.ApplicationId != null && statusByAppId.TryGetValue(r.ApplicationId, out var s) ? s : ""
+                );
+            });
         }
 
         /// <summary>Get set of assignmentIds that have a matching inspection row.</summary>

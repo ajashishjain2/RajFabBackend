@@ -139,6 +139,8 @@ namespace RajFabAPI.Data
         public DbSet<OfficeApplicationArea> OfficeApplicationAreas { get; set; } = null!;
         public DbSet<OfficeInspectionArea> OfficeInspectionAreas { get; set; } = null!;
         public DbSet<WorkerRange> WorkerRanges { get; set; } = null!;
+        public DbSet<BoilerTypeMaster> BoilerTypeMasters { get; set; } = null!;
+        public DbSet<BoilerCategoryMaster> BoilerCategoryMasters { get; set; } = null!;
         public DbSet<UserRole> UserRoles { get; set; } = null!;
         public DbSet<FactoryLicense> FactoryLicenses { get; set; }
         public DbSet<ESignTransaction> ESignTransactions { get; set; }
