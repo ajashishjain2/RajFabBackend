@@ -102,6 +102,10 @@ namespace RajFabAPI.DTOs
 
         public List<SMTCTrainerDto> Trainers { get; set; } = new();
 
+        public string? ApplicationPDFUrl { get; set; }
+        public string? ObjectionLetterUrl { get; set; }
+        public string? CertificateUrl { get; set; }
+
         public List<ApplicationHistory> ApplicationHistory { get; set; } = new();
         public List<Transaction> TransactionHistory { get; set; } = new();
     }

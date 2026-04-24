@@ -59,6 +59,10 @@ public class CompetentRegistrationDetailsDto
 
     public List<ApplicationHistory> ApplicationHistory { get; set; } = new();
     public List<Transaction> TransactionHistory { get; set; } = new();
+
+    public string? ApplicationPDFUrl { get; set; }
+    public string? ObjectionLetterUrl { get; set; }
+    public string? CertificateUrl { get; set; }
 }
 
 
@@ -161,6 +165,10 @@ public class CompetentEquipmentDetailsDto
 
     public List<ApplicationHistory> ApplicationHistory { get; set; } = new();
     public List<Transaction> TransactionHistory { get; set; } = new();
+
+    public string? ApplicationPDFUrl { get; set; }
+    public string? ObjectionLetterUrl { get; set; }
+    public string? CertificateUrl { get; set; }
 }
 
 public class CompetentPersonsDto

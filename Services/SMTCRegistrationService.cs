@@ -224,6 +224,16 @@ namespace RajFabAPI.Services
 
                 await _dbcontext.SaveChangesAsync();
 
+                // Auto-generate all 3 PDFs (non-blocking)
+                try { await GenerateSmtcPdfAsync(registration.ApplicationId); } catch { }
+                await BoilerAutoPdfHelper.GenerateObjectionAndCertificateAsync(
+                    _dbcontext,
+                    registration.ApplicationId,
+                    registration.SMTCRegistrationNo,
+                    ApplicationTypeNames.SMTCRegistration,
+                    GenerateObjectionLetter,
+                    GenerateCertificatePdfAsync);
+
                 if (type == "new")
                 {
                     var module = await _dbcontext.Set<FormModule>()
@@ -323,6 +333,16 @@ namespace RajFabAPI.Services
                 .OrderByDescending(t => t.CreatedAt)
                 .ToListAsync();
 
+            var objectionLetter = await _dbcontext.ApplicationObjectionLetters
+                .Where(o => o.ApplicationId == applicationId)
+                .OrderByDescending(o => o.CreatedDate)
+                .FirstOrDefaultAsync();
+
+            var certificate = await _dbcontext.Certificates
+                .Where(c => c.ApplicationId == applicationId)
+                .OrderByDescending(c => c.IssuedAt)
+                .FirstOrDefaultAsync();
+
             return new SMTCRegistrationDetailsDto
             {
                 ApplicationId = x.ApplicationId,
@@ -362,7 +382,11 @@ namespace RajFabAPI.Services
                 }).ToList(),
 
                 ApplicationHistory = applicationHistory,
-                TransactionHistory = transactionHistory
+                TransactionHistory = transactionHistory,
+
+                ApplicationPDFUrl = x.ApplicationPDFUrl,
+                ObjectionLetterUrl = objectionLetter?.FileUrl,
+                CertificateUrl = certificate?.CertificateUrl
             };
         }
 
@@ -531,17 +555,128 @@ namespace RajFabAPI.Services
 
         public async Task<string> GenerateSmtcPdfAsync(string applicationId)
         {
-            throw new NotImplementedException("GenerateSmtcPdfAsync is not yet implemented.");
+            var entity = await _dbcontext.SMTCRegistrations
+                .FirstOrDefaultAsync(x => x.ApplicationId == applicationId);
+            if (entity == null) throw new Exception("SMTC application not found");
+
+            var httpContext = _httpContextAccessor?.HttpContext;
+            var baseUrl = _config?["BaseUrl"]
+                          ?? (httpContext != null ? $"{httpContext.Request.Scheme}://{httpContext.Request.Host}" : "");
+
+            var uploadPath = Path.Combine(_environment.WebRootPath, "smtc-forms");
+            Directory.CreateDirectory(uploadPath);
+            var fileName = $"smtc_application_{entity.Id}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+            var filePath = Path.Combine(uploadPath, fileName);
+            var fileUrl = $"{baseUrl}/smtc-forms/{fileName}";
+
+            var sections = new List<PdfSection>
+            {
+                new PdfSection
+                {
+                    Title = "Application Info",
+                    Rows = new List<(string, string?)>
+                    {
+                        ("Application Id", entity.ApplicationId),
+                        ("Registration No", entity.SMTCRegistrationNo),
+                        ("Type", entity.Type),
+                        ("Status", entity.Status)
+                    }
+                }
+            };
+
+            BoilerPdfHelper.GeneratePdf(filePath, "Form-SMTC1",
+                "(See Indian Boilers Act, 1923)",
+                "Application for SMTC Registration",
+                entity.ApplicationId ?? "-", entity.CreatedAt, sections);
+
+            entity.ApplicationPDFUrl = fileUrl;
+            await _dbcontext.SaveChangesAsync();
+            return fileUrl;
         }
 
         public async Task<string> GenerateObjectionLetter(BoilerObjectionLetterDto dto, string registrationId)
         {
-            throw new NotImplementedException("GenerateObjectionLetter is not yet implemented.");
+            if (dto == null) throw new ArgumentNullException(nameof(dto));
+
+            var httpContext = _httpContextAccessor?.HttpContext;
+            var baseUrl = _config?["BaseUrl"]
+                          ?? (httpContext != null ? $"{httpContext.Request.Scheme}://{httpContext.Request.Host}" : "");
+
+            var safeId = (dto.ApplicationId ?? registrationId).Replace("/", "_").Replace("\\", "_");
+            var uploadPath = Path.Combine(_environment.WebRootPath, "boiler-objection-letters");
+            Directory.CreateDirectory(uploadPath);
+            var fileName = $"smtc_objection_{safeId}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+            var filePath = Path.Combine(uploadPath, fileName);
+            var fileUrl = $"{baseUrl}/boiler-objection-letters/{fileName}";
+
+            var sections = new List<PdfSection>
+            {
+                new PdfSection
+                {
+                    Title = "Objection Letter",
+                    Rows = new List<(string, string?)>
+                    {
+                        ("Application Id", dto.ApplicationId),
+                        ("Registration No", dto.BoilerRegistrationNo),
+                        ("Owner", dto.OwnerName),
+                        ("Subject", "SMTC Registration")
+                    }
+                },
+                new PdfSection
+                {
+                    Title = "Objections",
+                    Rows = (dto.Objections ?? new List<string>())
+                        .Select((o, i) => ($"{i + 1}.", (string?)o))
+                        .ToList()
+                }
+            };
+
+            BoilerPdfHelper.GeneratePdf(filePath, "SMTC Objection Letter",
+                "(See Indian Boilers Act, 1923)", "SMTC - Objection Letter",
+                dto.ApplicationId ?? "-", dto.Date, sections);
+
+            await Task.CompletedTask;
+            return fileUrl;
         }
 
         public async Task<string> GenerateCertificatePdfAsync(string applicationId, string inspectorDesignation, string inspectorName)
         {
-            throw new NotImplementedException("GenerateCertificatePdfAsync is not yet implemented.");
+            var entity = await _dbcontext.SMTCRegistrations
+                .FirstOrDefaultAsync(x => x.ApplicationId == applicationId);
+            if (entity == null) throw new Exception("SMTC application not found");
+
+            var httpContext = _httpContextAccessor?.HttpContext;
+            var baseUrl = _config?["BaseUrl"]
+                          ?? (httpContext != null ? $"{httpContext.Request.Scheme}://{httpContext.Request.Host}" : "");
+
+            var safeId = (entity.ApplicationId ?? applicationId).Replace("/", "_").Replace("\\", "_");
+            var uploadPath = Path.Combine(_environment.WebRootPath, "certificates");
+            Directory.CreateDirectory(uploadPath);
+            var fileName = $"smtc_certificate_{safeId}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+            var filePath = Path.Combine(uploadPath, fileName);
+            var fileUrl = $"{baseUrl}/certificates/{fileName}";
+
+            var sections = new List<PdfSection>
+            {
+                new PdfSection
+                {
+                    Title = "Certificate Details",
+                    Rows = new List<(string, string?)>
+                    {
+                        ("Application Id", entity.ApplicationId),
+                        ("Registration No", entity.SMTCRegistrationNo),
+                        ("Issued By", $"{inspectorName} ({inspectorDesignation})"),
+                        ("Issued On", DateTime.Now.ToString("dd/MM/yyyy"))
+                    }
+                }
+            };
+
+            BoilerPdfHelper.GeneratePdf(filePath, "SMTC Certificate",
+                "(See Indian Boilers Act, 1923)",
+                "SMTC Registration Certificate",
+                entity.ApplicationId ?? "-", DateTime.Now, sections);
+
+            return fileUrl;
         }
 
     }

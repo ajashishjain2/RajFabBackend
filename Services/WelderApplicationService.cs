@@ -283,6 +283,17 @@ namespace RajFabAPI.Services
                 // Auto-generate application PDF
                 try { await GenerateWelderPdfAsync(registration.ApplicationId); } catch { /* PDF generation failure should not block submission */ }
 
+                // Auto-generate Objection + Certificate PDFs (non-blocking)
+                await BoilerAutoPdfHelper.GenerateObjectionAndCertificateAsync(
+                    _dbcontext,
+                    registration.ApplicationId,
+                    registration.WelderRegistrationNo,
+                    ApplicationTypeNames.WelderRegistration,
+                    GenerateObjectionLetter,
+                    GenerateCertificatePdfAsync,
+                    ownerName: employer.EmployerName ?? "Applicant",
+                    address: employer.AddressLine1 ?? "-");
+
                 if (type == "new")
                 {
                     var module = await _dbcontext.Set<FormModule>()
@@ -497,6 +508,18 @@ namespace RajFabAPI.Services
 
                 await _dbcontext.SaveChangesAsync();
                 await tx.CommitAsync();
+
+                // Auto-generate all 3 PDFs (non-blocking)
+                try { await GenerateWelderPdfAsync(renewed.ApplicationId!); } catch { }
+                await BoilerAutoPdfHelper.GenerateObjectionAndCertificateAsync(
+                    _dbcontext,
+                    renewed.ApplicationId!,
+                    renewed.WelderRegistrationNo,
+                    ApplicationTypeNames.WelderRegistration,
+                    GenerateObjectionLetter,
+                    GenerateCertificatePdfAsync,
+                    ownerName: renewedEmployer.EmployerName ?? "Applicant",
+                    address: renewedEmployer.AddressLine1 ?? "-");
 
                 return renewed.ApplicationId!;
             }

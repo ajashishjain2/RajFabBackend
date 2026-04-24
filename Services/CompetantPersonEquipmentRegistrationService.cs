@@ -7,6 +7,7 @@ using RajFabAPI.Models.BoilerModels;
 using RajFabAPI.Models.CompetentPerson;
 using RajFabAPI.Services.Interface;
 using System.Text.Json;
+using static RajFabAPI.Constants.AppConstants;
 
 namespace RajFabAPI.Services
 {
@@ -14,11 +15,17 @@ namespace RajFabAPI.Services
     {
         private readonly ApplicationDbContext _dbcontext;
         private readonly IWebHostEnvironment _environment;
+        private readonly IConfiguration? _config;
+        private readonly IHttpContextAccessor? _httpContextAccessor;
+        private readonly IPaymentService _paymentService;
 
-        public CompetantPersonEquipmentRegistartionService(ApplicationDbContext dbcontext, IWebHostEnvironment environment)
+        public CompetantPersonEquipmentRegistartionService(ApplicationDbContext dbcontext, IWebHostEnvironment environment, IPaymentService paymentService, IConfiguration? config = null, IHttpContextAccessor? httpContextAccessor = null)
         {
             _dbcontext = dbcontext;
             _environment = environment;
+            _paymentService = paymentService;
+            _config = config;
+            _httpContextAccessor = httpContextAccessor;
         }
 
         private async Task<string> GenerateEquipmentRegistrationNoAsync()
@@ -152,6 +159,8 @@ namespace RajFabAPI.Services
 
                     Version = version,
 
+                    Amount = type == "new" ? 5000m : 100m,
+
                     RenewalYears = 1,
                     ValidUpto = DateTime.Now.AddYears(1),
 
@@ -176,8 +185,6 @@ namespace RajFabAPI.Services
 
                 await _dbcontext.SaveChangesAsync();
 
-               
-
                 foreach (var item in dto.Equipments)
                 {
                     var personExists = await _dbcontext.CompetantPersonDetails
@@ -189,21 +196,14 @@ namespace RajFabAPI.Services
                     var equipment = new CompetentPersonEquipment
                     {
                         Id = Guid.NewGuid(),
-
                         EquipmentRegistrationId = registration.Id,
-
                         CompetentPersonId = item.CompetentPersonId,
-
                         EquipmentType = item.EquipmentType,
                         EquipmentName = item.EquipmentName,
-
                         IdentificationNumber = item.IdentificationNumber,
-
                         CalibrationCertificateNumber = item.CalibrationCertificateNumber,
-
                         DateOfCalibration = item.DateOfCalibration,
                         CalibrationValidity = item.CalibrationValidity,
-
                         CalibrationCertificatePath = item.CalibrationCertificatePath
                     };
 
@@ -211,6 +211,69 @@ namespace RajFabAPI.Services
                 }
 
                 await _dbcontext.SaveChangesAsync();
+
+                // Auto-generate all 3 PDFs (non-blocking)
+                try { await GenerateCompetentEquipmentPdfAsync(registration.ApplicationId); } catch { }
+                await BoilerAutoPdfHelper.GenerateObjectionAndCertificateAsync(
+                    _dbcontext,
+                    registration.ApplicationId,
+                    registration.CompetentEquipmentRegistrationNo,
+                    ApplicationTypeNames.CompetentPersonEquipment,
+                    GenerateCompetentEquipmentObjectionAsync,
+                    GenerateCompetentEquipmentCertificateAsync);
+
+                if (type == "new")
+                {
+                    var module = await _dbcontext.Set<FormModule>()
+                        .FirstOrDefaultAsync(m => m.Name == ApplicationTypeNames.CompetentPersonEquipment)
+                        ?? throw new Exception("Competent Person Equipment module not found.");
+
+                    var appReg = new ApplicationRegistration
+                    {
+                        Id = Guid.NewGuid().ToString(),
+                        ModuleId = module.Id,
+                        UserId = userId,
+                        ApplicationId = registration.ApplicationId,
+                        ApplicationRegistrationNumber = registration.ApplicationId,
+                        CreatedDate = DateTime.Now,
+                        UpdatedDate = DateTime.Now
+                    };
+                    _dbcontext.ApplicationRegistrations.Add(appReg);
+
+                    _dbcontext.ApplicationHistories.Add(new ApplicationHistory
+                    {
+                        ApplicationId = registration.ApplicationId,
+                        ApplicationType = module.Name,
+                        Action = "Application Submitted",
+                        PreviousStatus = null,
+                        NewStatus = "Pending",
+                        Comments = "Application Submitted and sent for payment",
+                        ActionBy = userId.ToString(),
+                        ActionByName = "Applicant",
+                        ActionDate = DateTime.Now
+                    });
+
+                    await _dbcontext.SaveChangesAsync();
+                    await tx.CommitAsync();
+
+                    var user = await _dbcontext.Users
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(u => u.Id == userId)
+                        ?? throw new Exception("User not found.");
+
+                    return await _paymentService.ActionRequestPaymentRPP(
+                        registration.Amount,
+                        user.FullName,
+                        user.Mobile,
+                        user.Email,
+                        user.Username,
+                        "4157FE34BBAE3A958D8F58CCBFAD7",
+                        "UWf6a7cDCP",
+                        registration.ApplicationId!,
+                        module.Id.ToString(),
+                        userId.ToString()
+                    );
+                }
 
                 await tx.CommitAsync();
 
@@ -221,6 +284,117 @@ namespace RajFabAPI.Services
                 await tx.RollbackAsync();
                 throw;
             }
+        }
+
+        // ─────────── PDF Generation ───────────
+
+        private string BuildBaseUrl()
+        {
+            var ctx = _httpContextAccessor?.HttpContext;
+            return _config?["BaseUrl"]
+                ?? (ctx != null ? $"{ctx.Request.Scheme}://{ctx.Request.Host}" : "");
+        }
+
+        public async Task<string> GenerateCompetentEquipmentPdfAsync(string applicationId)
+        {
+            var entity = await _dbcontext.CompetentEquipmentRegistrations
+                .FirstOrDefaultAsync(x => x.ApplicationId == applicationId);
+            if (entity == null) throw new Exception("Competent Equipment registration not found");
+
+            var uploadPath = Path.Combine(_environment.WebRootPath, "competent-equipment-forms");
+            Directory.CreateDirectory(uploadPath);
+            var fileName = $"ce_application_{entity.Id}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+            var filePath = Path.Combine(uploadPath, fileName);
+            var fileUrl = $"{BuildBaseUrl()}/competent-equipment-forms/{fileName}";
+
+            var sections = new List<PdfSection>
+            {
+                new PdfSection
+                {
+                    Title = "Application Info",
+                    Rows = new List<(string, string?)>
+                    {
+                        ("Application Id", entity.ApplicationId),
+                        ("Registration No", entity.CompetentEquipmentRegistrationNo),
+                        ("Competent Registration No", entity.CompetentRegistrationNo),
+                        ("Type", entity.Type),
+                        ("Status", entity.Status),
+                        ("Valid Upto", entity.ValidUpto?.ToString("dd/MM/yyyy"))
+                    }
+                }
+            };
+
+            BoilerPdfHelper.GeneratePdf(filePath, "Form-CE1",
+                "(See Indian Boilers Act, 1923)",
+                "Application for Competent Person Equipment Registration",
+                entity.ApplicationId ?? "-", entity.CreatedAt, sections);
+
+            entity.ApplicationPDFUrl = fileUrl;
+            await _dbcontext.SaveChangesAsync();
+            return fileUrl;
+        }
+
+        public Task<string> GenerateCompetentEquipmentObjectionAsync(BoilerObjectionLetterDto dto, string applicationId)
+        {
+            var safeId = (dto.ApplicationId ?? applicationId).Replace("/", "_").Replace("\\", "_");
+            var uploadPath = Path.Combine(_environment.WebRootPath, "boiler-objection-letters");
+            Directory.CreateDirectory(uploadPath);
+            var fileName = $"ce_objection_{safeId}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+            var filePath = Path.Combine(uploadPath, fileName);
+            var fileUrl = $"{BuildBaseUrl()}/boiler-objection-letters/{fileName}";
+
+            var sections = new List<PdfSection>
+            {
+                new PdfSection
+                {
+                    Title = "Objections",
+                    Rows = (dto.Objections ?? new List<string>())
+                        .Select((o, i) => ($"{i + 1}.", (string?)o)).ToList()
+                }
+            };
+
+            BoilerPdfHelper.GeneratePdf(filePath, "CE Objection Letter",
+                "(See Indian Boilers Act, 1923)", "Competent Equipment - Objection Letter",
+                dto.ApplicationId ?? "-", dto.Date, sections);
+
+            return Task.FromResult(fileUrl);
+        }
+
+        public async Task<string> GenerateCompetentEquipmentCertificateAsync(string applicationId, string postName, string userName)
+        {
+            var entity = await _dbcontext.CompetentEquipmentRegistrations
+                .FirstOrDefaultAsync(x => x.ApplicationId == applicationId);
+            if (entity == null) throw new Exception("Competent Equipment registration not found");
+
+            var safeId = (entity.ApplicationId ?? applicationId).Replace("/", "_").Replace("\\", "_");
+            var uploadPath = Path.Combine(_environment.WebRootPath, "certificates");
+            Directory.CreateDirectory(uploadPath);
+            var fileName = $"ce_certificate_{safeId}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+            var filePath = Path.Combine(uploadPath, fileName);
+            var fileUrl = $"{BuildBaseUrl()}/certificates/{fileName}";
+
+            var sections = new List<PdfSection>
+            {
+                new PdfSection
+                {
+                    Title = "Certificate Details",
+                    Rows = new List<(string, string?)>
+                    {
+                        ("Application Id", entity.ApplicationId),
+                        ("Registration No", entity.CompetentEquipmentRegistrationNo),
+                        ("Valid Upto", entity.ValidUpto?.ToString("dd/MM/yyyy")),
+                        ("Issued By", $"{userName} ({postName})"),
+                        ("Issued On", DateTime.Now.ToString("dd/MM/yyyy"))
+                    }
+                }
+            };
+
+            BoilerPdfHelper.GeneratePdf(filePath, "CE Certificate",
+                "(See Indian Boilers Act, 1923)",
+                "Competent Equipment Registration Certificate",
+                entity.ApplicationId ?? "-", DateTime.Now, sections);
+
+            return fileUrl;
         }
 
 
@@ -255,7 +429,17 @@ namespace RajFabAPI.Services
                 .AsNoTracking()
                 .Where(t => t.ApplicationId == applicationId)
                 .OrderByDescending(t => t.CreatedAt)
-                .ToListAsync();            
+                .ToListAsync();
+
+            var objectionLetter = await _dbcontext.ApplicationObjectionLetters
+                .Where(o => o.ApplicationId == applicationId)
+                .OrderByDescending(o => o.CreatedDate)
+                .FirstOrDefaultAsync();
+
+            var certificate = await _dbcontext.Certificates
+                .Where(c => c.ApplicationId == applicationId)
+                .OrderByDescending(c => c.IssuedAt)
+                .FirstOrDefaultAsync();
 
             return new CompetentEquipmentDetailsDto
             {
@@ -303,7 +487,11 @@ namespace RajFabAPI.Services
                 }).ToList(),
 
                 ApplicationHistory = applicationHistory,
-                TransactionHistory = transactionHistory
+                TransactionHistory = transactionHistory,
+
+                ApplicationPDFUrl = x.ApplicationPDFUrl,
+                ObjectionLetterUrl = objectionLetter?.FileUrl,
+                CertificateUrl = certificate?.CertificateUrl
             };
         }
 

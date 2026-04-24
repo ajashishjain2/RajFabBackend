@@ -24,10 +24,17 @@ namespace RajFabAPI.Models.CompetentPerson
 
     public int RenewalYears { get; set; } = 1;
 
+    public decimal Amount { get; set; } = 0;
+
+    public bool IsPaymentCompleted { get; set; } = false;
+    public bool IsESignCompleted { get; set; } = false;
+
     public DateTime? ValidUpto { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public DateTime UpdatedAt { get; set; } = DateTime.Now;
+
+    public string? ApplicationPDFUrl { get; set; }
 
     // Navigation
 

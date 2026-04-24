@@ -612,6 +612,7 @@ namespace RajFabAPI.Services
                         ApplicationId = appRegistration.ApplicationId,
                         ApplicationNumber = cpe.ApplicationId,
                         ApplicationTitle = cpe.CompetentEquipmentRegistrationNo ?? "Competent Person Equipment",
+                        IsPaymentCompleted = cpe.IsPaymentCompleted,
                         IsESignCompletedOccupier = appRegistration.IsESignCompletedOccupier,
                     });
                 }

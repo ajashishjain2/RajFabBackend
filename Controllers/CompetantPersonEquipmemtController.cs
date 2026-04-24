@@ -35,6 +35,11 @@ namespace RajFabAPI.Controllers
                 null
             );
 
+            if (applicationId != null && applicationId.Contains("<html", StringComparison.OrdinalIgnoreCase))
+            {
+                return Ok(new { success = true, html = applicationId });
+            }
+
             return Ok(new
             {
                 message = "Equipment registration submitted successfully",

@@ -36,6 +36,11 @@ namespace RajFabAPI.Controllers
 
                 var applicationId = await _service.SaveCompetentPersonAsync(  dto, userIdGuid, "new", null );
 
+                if (applicationId != null && applicationId.Contains("<html", StringComparison.OrdinalIgnoreCase))
+                {
+                    return Ok(new { success = true, html = applicationId });
+                }
+
                 return Ok(new
                 {
                     message = "Competent Person registration submitted successfully",

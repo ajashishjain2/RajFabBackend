@@ -347,6 +347,15 @@ namespace RajFabAPI.Services
                 // Auto-generate application PDF
                 try { await GenerateBoilerApplicationPdfAsync(registration.ApplicationId); } catch { /* PDF generation failure should not block submission */ }
 
+                // Auto-generate Objection Letter + Certificate PDFs (all 3 PDFs on submit)
+                await BoilerAutoPdfHelper.GenerateObjectionAndCertificateAsync(
+                    _dbcontext,
+                    registration.ApplicationId!,
+                    registration.BoilerRegistrationNo,
+                    ApplicationTypeNames.BoilerRegistration,
+                    (d, appId) => GenerateObjectionLetter(d, appId),
+                    (appId, post, user) => GenerateCertificatePdfAsync(appId, post, user, null));
+
                 // For new boiler registration: create ApplicationRegistration + history, then trigger payment
                 if (type == "new")
                 {
@@ -601,13 +610,25 @@ namespace RajFabAPI.Services
                 }
 
                 await _dbcontext.SaveChangesAsync();
+
+                // Auto-generate all 3 PDFs for Renewal (Application / Objection / Certificate)
+                try { await GenerateBoilerApplicationPdfAsync(renewed.ApplicationId!); } catch { }
+                await BoilerAutoPdfHelper.GenerateObjectionAndCertificateAsync(
+                    _dbcontext,
+                    renewed.ApplicationId!,
+                    renewed.BoilerRegistrationNo,
+                    ApplicationTypeNames.BoilerRenewal,
+                    (d, appId) => GenerateObjectionLetter(d, appId),
+                    (appId, post, user) => GenerateCertificatePdfAsync(appId, post, user, null));
+
                 await tx.CommitAsync();
+
                 var user = await _dbcontext.Users
                       .AsNoTracking()
                       .FirstOrDefaultAsync(u => u.Id == userId)
                       ?? throw new Exception("User not found.");
 
-                var html=   await _paymentService.ActionRequestPaymentRPP(
+                var html = await _paymentService.ActionRequestPaymentRPP(
                     renewed.Amount,
                     user.FullName,
                     user.Mobile,
@@ -1366,6 +1387,16 @@ namespace RajFabAPI.Services
                 _dbcontext.BoilerClosures.Add(closure);
                 await _dbcontext.SaveChangesAsync();
 
+                // Auto-generate all 3 PDFs (Application / Objection / Certificate)
+                try { await GenerateBoilerApplicationPdfAsync(applicationNo); } catch { }
+                await BoilerAutoPdfHelper.GenerateObjectionAndCertificateAsync(
+                    _dbcontext,
+                    applicationNo,
+                    closure.BoilerRegistrationNo,
+                    "Boiler Closure",
+                    (d, appId) => GenerateObjectionLetter(d, appId),
+                    (appId, post, user) => GenerateCertificatePdfAsync(appId, post, user, "Closure"));
+
                 /* STEP-6 : Payment */
                 var module = await _dbcontext.Set<FormModule>()
                     .FirstOrDefaultAsync(m => m.Name == "Boiler Registration")
@@ -1625,6 +1656,16 @@ namespace RajFabAPI.Services
 
                 _dbcontext.BoilerRepairModifications.Add(repair);
                 await _dbcontext.SaveChangesAsync();
+
+                // Auto-generate all 3 PDFs (Application / Objection / Certificate)
+                try { await GenerateBoilerApplicationPdfAsync(applicationNo); } catch { }
+                await BoilerAutoPdfHelper.GenerateObjectionAndCertificateAsync(
+                    _dbcontext,
+                    applicationNo,
+                    repair.BoilerRegistrationNo,
+                    "Boiler Repair/Modification",
+                    (d, appId) => GenerateObjectionLetter(d, appId),
+                    (appId, post, user) => GenerateCertificatePdfAsync(appId, post, user, "RepairModification"));
 
                 /* STEP-7 : Payment */
                 var module = await _dbcontext.Set<FormModule>()
