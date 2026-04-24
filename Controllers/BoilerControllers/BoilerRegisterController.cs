@@ -13,10 +13,89 @@ namespace RajFabAPI.Controllers.BoilerControllers
     public class BoilerRegisterController : ControllerBase
     {
         private readonly IBoilerRegistartionService _boilerService;
+        private readonly IESignService _eSignService;
+        private readonly ILogger<BoilerRegisterController> _logger;
 
-        public BoilerRegisterController(IBoilerRegistartionService boilerService)
+        public BoilerRegisterController(IBoilerRegistartionService boilerService, IESignService eSignService, ILogger<BoilerRegisterController> logger)
         {
             _boilerService = boilerService;
+            _eSignService = eSignService;
+            _logger = logger;
+        }
+
+        private Guid GetUserIdOrEmpty()
+        {
+            var userId = User.FindFirst("userId")?.Value ?? User.FindFirst("UserId")?.Value;
+            return Guid.TryParse(userId, out var parsed) ? parsed : Guid.Empty;
+        }
+
+        [Authorize]
+        [HttpPost("generateCertificate/{applicationId}")]
+        public async Task<IActionResult> GenerateRegistrationCertificate([FromBody] CertificateRequestDto dto, string applicationId)
+        {
+            var userId = GetUserIdOrEmpty();
+            if (userId == Guid.Empty) return Unauthorized("Invalid user.");
+            try
+            {
+                var decoded = WebUtility.UrlDecode(applicationId);
+                var certificateId = await _boilerService.GenerateRegistrationCertificateAsync(dto ?? new CertificateRequestDto(), userId, decoded);
+                var html = await _eSignService.GenerateCertificateESignHtmlAsync(certificateId);
+                return Ok(new { html });
+            }
+            catch (ArgumentException ex) { return BadRequest(ex.Message); }
+            catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
+            catch (InvalidOperationException ex) { return BadRequest(ex.Message); }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error generating boiler registration certificate for {ApplicationId}", applicationId);
+                return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while generating the certificate.");
+            }
+        }
+
+        [Authorize]
+        [HttpPost("repairmodification/generateCertificate/{applicationId}")]
+        public async Task<IActionResult> GenerateRepairModificationCertificate([FromBody] CertificateRequestDto dto, string applicationId)
+        {
+            var userId = GetUserIdOrEmpty();
+            if (userId == Guid.Empty) return Unauthorized("Invalid user.");
+            try
+            {
+                var decoded = WebUtility.UrlDecode(applicationId);
+                var certificateId = await _boilerService.GenerateRepairModificationCertificateAsync(dto ?? new CertificateRequestDto(), userId, decoded);
+                var html = await _eSignService.GenerateCertificateESignHtmlAsync(certificateId);
+                return Ok(new { html });
+            }
+            catch (ArgumentException ex) { return BadRequest(ex.Message); }
+            catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
+            catch (InvalidOperationException ex) { return BadRequest(ex.Message); }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error generating boiler repair/modification certificate for {ApplicationId}", applicationId);
+                return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while generating the certificate.");
+            }
+        }
+
+        [Authorize]
+        [HttpPost("closure/generateCertificate/{applicationId}")]
+        public async Task<IActionResult> GenerateClosureCertificate([FromBody] CertificateRequestDto dto, string applicationId)
+        {
+            var userId = GetUserIdOrEmpty();
+            if (userId == Guid.Empty) return Unauthorized("Invalid user.");
+            try
+            {
+                var decoded = WebUtility.UrlDecode(applicationId);
+                var certificateId = await _boilerService.GenerateClosureCertificateAsync(dto ?? new CertificateRequestDto(), userId, decoded);
+                var html = await _eSignService.GenerateCertificateESignHtmlAsync(certificateId);
+                return Ok(new { html });
+            }
+            catch (ArgumentException ex) { return BadRequest(ex.Message); }
+            catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
+            catch (InvalidOperationException ex) { return BadRequest(ex.Message); }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error generating boiler closure certificate for {ApplicationId}", applicationId);
+                return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while generating the certificate.");
+            }
         }
 
         [HttpPost("create")]

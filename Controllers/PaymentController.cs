@@ -20,8 +20,9 @@ namespace RajFabAPI.Controllers
         private readonly IPaymentService _paymentService;
         private readonly IApplicationRegistrationService _applicationRegistrationService;
         private readonly ApplicationDbContext _db;
+        private readonly ILogger<PaymentController> _logger;
 
-        public PaymentController(ApplicationDbContext db, IPaymentService service, IConfiguration config, ITransactionService transactionService, IPaymentService paymentService, IApplicationRegistrationService applicationRegistrationService)
+        public PaymentController(ApplicationDbContext db, IPaymentService service, IConfiguration config, ITransactionService transactionService, IPaymentService paymentService, IApplicationRegistrationService applicationRegistrationService, ILogger<PaymentController> logger)
         {
             _db = db ?? throw new ArgumentNullException(nameof(db));
 
@@ -30,6 +31,7 @@ namespace RajFabAPI.Controllers
             _transactionService = transactionService;
             _paymentService = paymentService;
             _applicationRegistrationService = applicationRegistrationService;
+            _logger = logger;
         }
 
         [HttpGet("{*applicationId}")]
@@ -85,17 +87,25 @@ namespace RajFabAPI.Controllers
         [HttpPost("return")]
         public async Task<IActionResult> PaymentReturn([FromForm] EmitraNewPaymentRes data)
         {
+            var redirectUrl = $"{_config["FrontendUrl"]}/" + "user/track";
             try
             {
-                Console.WriteLine($"data :  {data}");
-                var paymentHTML = new StringBuilder().AppendLine("<h1>Payment Return</h1>");
+                _logger.LogInformation("Payment return received. STATUS={Status}", data?.STATUS);
+
+                if (data == null || string.IsNullOrWhiteSpace(data.ENCDATA))
+                {
+                    _logger.LogWarning("Payment return received with empty ENCDATA");
+                    return Redirect(redirectUrl);
+                }
+
                 var json = _paymentService.AESDecrypt(data.ENCDATA, "4157FE34BBAE3A958D8F58CCBFAD7");
                 var paymentResponse = JsonSerializer.Deserialize<EmitraPaymentResponse>(json);
 
                 if (paymentResponse == null)
-                    return BadRequest("Invalid payment response");
-                //if (!_paymentService.VerifyChecksum(paymentResponse, "UWf6a7cDCP"))
-                //    return BadRequest("Checksum mismatch! Possible tampering detected.");
+                {
+                    _logger.LogWarning("Payment return: failed to deserialize ENCDATA payload");
+                    return Redirect(redirectUrl);
+                }
 
                 var transaction = await _transactionService.GetByPrnAsync(paymentResponse.PRN);
                 var userId = "";
@@ -103,7 +113,6 @@ namespace RajFabAPI.Controllers
                 if (transaction != null)
                 {
                     userId = transaction.UserId.ToString() ?? "";
-                    // Safely parse payment amount
                     decimal paidAmount = 0;
                     if (!string.IsNullOrWhiteSpace(paymentResponse.PAYMENTAMOUNT))
                     {
@@ -125,14 +134,20 @@ namespace RajFabAPI.Controllers
 
                     await _transactionService.UpdateAsync(transaction.Id, updateDto);
                 }
+                else
+                {
+                    _logger.LogWarning("Payment return: no transaction found for PRN {PRN}", paymentResponse.PRN);
+                }
+
+                var status = (data.STATUS ?? paymentResponse.STATUS ?? string.Empty).Trim();
                 var Comments = "";
-                switch (data.STATUS)
+                switch (status.ToUpperInvariant())
                 {
                     case "SUCCESS":
                         Comments = "Payment Completed and awaiting E-Sign";
                         if (transaction != null)
                         {
-                            await _applicationRegistrationService.UpdatePaymentStatusAsync(transaction?.ApplicationId);
+                            await _applicationRegistrationService.UpdatePaymentStatusAsync(transaction.ApplicationId);
                         }
                         break;
                     case "FAILED":
@@ -144,42 +159,42 @@ namespace RajFabAPI.Controllers
                     default:
                         break;
                 }
-                var module = await _db.Set<FormModule>()
-                   .AsNoTracking()
-                   .FirstOrDefaultAsync(m => m.Id == transaction.ModuleId);
-                
-                var actionLabel = "Payment " + char.ToUpper(data.STATUS[0]) + data.STATUS.Substring(1).ToLower();
-                var alreadyRecorded = await _db.ApplicationHistories
-                    .AnyAsync(h => h.ApplicationId == transaction.ApplicationId && h.Action == actionLabel);
 
-                if (!alreadyRecorded)
+                if (transaction != null && !string.IsNullOrEmpty(status))
                 {
-                    var history = new ApplicationHistory
+                    var module = await _db.Set<FormModule>()
+                       .AsNoTracking()
+                       .FirstOrDefaultAsync(m => m.Id == transaction.ModuleId);
+
+                    var actionLabel = "Payment " + char.ToUpper(status[0]) + status.Substring(1).ToLower();
+                    var alreadyRecorded = await _db.ApplicationHistories
+                        .AnyAsync(h => h.ApplicationId == transaction.ApplicationId && h.Action == actionLabel);
+
+                    if (!alreadyRecorded)
                     {
-                        ApplicationId = transaction.ApplicationId,
-                        ApplicationType = module.Name,
-                        Action = actionLabel,
-                        PreviousStatus = null,
-                        NewStatus = "",
-                        Comments = Comments,
-                        ActionBy = userId,
-                        ActionByName = "Applicant",
-                        ActionDate = DateTime.Now
-                    };
-                    _db.ApplicationHistories.Add(history);
-                    await _db.SaveChangesAsync();
+                        var history = new ApplicationHistory
+                        {
+                            ApplicationId = transaction.ApplicationId,
+                            ApplicationType = module?.Name ?? string.Empty,
+                            Action = actionLabel,
+                            PreviousStatus = null,
+                            NewStatus = "",
+                            Comments = Comments,
+                            ActionBy = userId,
+                            ActionByName = "Applicant",
+                            ActionDate = DateTime.Now
+                        };
+                        _db.ApplicationHistories.Add(history);
+                        await _db.SaveChangesAsync();
+                    }
                 }
 
-                var redirectUrl = $"{_config["FrontendUrl"]}/" + "user/track";
                 return Redirect(redirectUrl);
-
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                return StatusCode(
-                    StatusCodes.Status500InternalServerError,
-                    "An error occurred while processing payment."
-                );
+                _logger.LogError(ex, "PaymentReturn failed for STATUS={Status}", data?.STATUS);
+                return Redirect(redirectUrl);
             }
         }
     }

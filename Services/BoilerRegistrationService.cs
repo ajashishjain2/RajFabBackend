@@ -2081,15 +2081,31 @@ namespace RajFabAPI.Services
             return fileUrl;
         }
 
-        public async Task<string> GenerateCertificatePdfAsync(string applicationId, string postName, string userName)
+        public async Task<string> GenerateCertificatePdfAsync(string applicationId, string postName, string userName, string? moduleContext = null)
         {
             var entity = await _dbcontext.BoilerRegistrations
                 .Include(b => b.BoilerDetail)
                 .FirstOrDefaultAsync(a => a.ApplicationId == applicationId);
             if (entity == null) throw new Exception("Boiler Registration application not found");
 
+            // Owner resolution (via ApplicationRegistrations -> Users)
+            var appReg = await _dbcontext.ApplicationRegistrations
+                .FirstOrDefaultAsync(r => r.ApplicationId == applicationId);
+            User? owner = null;
+            if (appReg != null)
+            {
+                owner = await _dbcontext.Users.FirstOrDefaultAsync(u => u.Id == appReg.UserId);
+            }
+
+            // Boiler type name (fallback to raw int if BoilerType id is not Guid-compatible)
+            string boilerTypeName = "-";
+            if (entity.BoilerDetail?.BoilerType is int typeIdInt && typeIdInt > 0)
+            {
+                boilerTypeName = typeIdInt.ToString();
+            }
+
             var safeAppId = applicationId.Replace("/", "_").Replace("\\", "_");
-            var fileName = $"boiler_reg_certificate_{safeAppId}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+            var fileName = $"boiler_form_vi_{safeAppId}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
             var webRootPath = _environment.WebRootPath ?? throw new InvalidOperationException("wwwroot is not configured.");
             var uploadPath = Path.Combine(webRootPath, "certificates");
             Directory.CreateDirectory(uploadPath);
@@ -2102,54 +2118,254 @@ namespace RajFabAPI.Services
 
             var boldFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD);
             var regularFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA);
+            var italicFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_OBLIQUE);
             var footerDate = DateOnly.FromDateTime(DateTime.Today);
 
             using var writer = new PdfWriter(filePath);
             using var pdf = new PdfDocument(writer);
             pdf.AddEventHandler(PdfDocumentEvent.END_PAGE, new BoilerCertFooterEventHandler(boldFont, regularFont, footerDate, postName, userName));
             using var document = new Document(pdf);
-            document.SetMargins(40, 40, 130, 40);
+            document.SetMargins(50, 45, 130, 45);
 
-            // Header
-            var headerTable = new PdfTable(new float[] { 90f, 320f, 90f }).UseAllAvailableWidth().SetBorder(Border.NO_BORDER).SetMarginBottom(6f);
-            headerTable.AddCell(new PdfCell().SetBorder(Border.NO_BORDER));
-            var centerCell = new PdfCell().SetBorder(Border.NO_BORDER).SetTextAlignment(TextAlignment.CENTER);
-            centerCell.Add(new Paragraph("Government of Rajasthan").SetFont(boldFont).SetFontSize(12).SetTextAlignment(TextAlignment.CENTER).SetMarginBottom(1f));
-            centerCell.Add(new Paragraph("Factories and Boilers Inspection Department").SetFont(boldFont).SetFontSize(11).SetTextAlignment(TextAlignment.CENTER).SetMarginBottom(1f));
-            centerCell.Add(new Paragraph("6-C, Jhalana Institutional Area, Jaipur, 302004").SetFont(regularFont).SetFontSize(9).SetTextAlignment(TextAlignment.CENTER).SetMarginBottom(4f));
-            headerTable.AddCell(centerCell);
-            headerTable.AddCell(new PdfCell().SetBorder(Border.NO_BORDER));
-            document.Add(headerTable);
+            // Form VI header block
+            document.Add(new Paragraph("GOVERNMENT OF RAJASTHAN").SetFont(boldFont).SetFontSize(13).SetTextAlignment(TextAlignment.CENTER).SetMarginBottom(1f));
+            document.Add(new Paragraph("FORM VI").SetFont(boldFont).SetFontSize(12).SetTextAlignment(TextAlignment.CENTER).SetMarginBottom(1f));
+            document.Add(new Paragraph("Rajasthan State Boiler Inspection Department").SetFont(regularFont).SetFontSize(10).SetTextAlignment(TextAlignment.CENTER).SetMarginBottom(1f));
+            document.Add(new Paragraph("CERTIFICATE FOR USE OF A BOILER").SetFont(boldFont).SetFontSize(11).SetTextAlignment(TextAlignment.CENTER).SetMarginBottom(1f));
+            document.Add(new Paragraph("( Regulation 389 )").SetFont(regularFont).SetFontSize(9).SetTextAlignment(TextAlignment.CENTER).SetMarginBottom(6f));
 
-            var topRow = new PdfTable(new float[] { 1f, 1f }).UseAllAvailableWidth().SetBorder(Border.NO_BORDER).SetMarginBottom(2f);
-            topRow.AddCell(new PdfCell().Add(new Paragraph($"Application No.:-  {entity.ApplicationId}").SetFont(boldFont).SetFontSize(10)).SetBorder(Border.NO_BORDER));
-            topRow.AddCell(new PdfCell().Add(new Paragraph($"Dated:-  {DateTime.Now:dd/MM/yyyy}").SetFont(boldFont).SetFontSize(10).SetTextAlignment(TextAlignment.RIGHT)).SetBorder(Border.NO_BORDER));
-            document.Add(topRow);
+            if (!string.IsNullOrWhiteSpace(moduleContext))
+            {
+                document.Add(new Paragraph(moduleContext).SetFont(italicFont).SetFontSize(9.5f).SetTextAlignment(TextAlignment.CENTER).SetMarginBottom(10f));
+            }
 
-            document.Add(new Paragraph($"Registration No.:-  {entity.BoilerRegistrationNo ?? "-"}").SetFont(boldFont).SetFontSize(10).SetMarginBottom(6f));
+            // Period from/to — default to issuance date through one year validity.
+            // Inspector-supplied overrides can be threaded through CertificateRequestDto later.
+            var periodStart = DateTime.Today;
+            var periodEnd = entity.BoilerDetail?.ValidUpto ?? periodStart.AddYears(1);
 
-            document.Add(new Paragraph("Sub:-  Registration of Boiler").SetFont(boldFont).SetFontSize(11).SetMarginBottom(2f));
-            document.Add(new Paragraph("The details of your boiler as per submitted documents are shown below:-").SetFont(regularFont).SetFontSize(11).SetMarginBottom(6f));
+            // Key-value detail table mirroring the Form VI sample
+            var greyBorder = new SolidBorder(new DeviceRgb(90, 90, 90), 0.5f);
+            PdfCell LabelCell(string text) => new PdfCell()
+                .Add(new Paragraph(text).SetFont(boldFont).SetFontSize(9.5f))
+                .SetBorder(Border.NO_BORDER).SetBorderBottom(greyBorder).SetPadding(4f);
+            PdfCell ValueCell(string? text) => new PdfCell()
+                .Add(new Paragraph(string.IsNullOrWhiteSpace(text) ? "-" : text).SetFont(regularFont).SetFontSize(9.5f))
+                .SetBorder(Border.NO_BORDER).SetBorderBottom(greyBorder).SetPadding(4f);
 
-            var blackBorder = new SolidBorder(new DeviceRgb(0, 0, 0), 0.75f);
-            PdfCell BlackCell(string text, PdfFont font, float size = 10f) => new PdfCell().Add(new Paragraph(text ?? "-").SetFont(font).SetFontSize(size)).SetBorderTop(blackBorder).SetBorderBottom(blackBorder).SetBorderLeft(blackBorder).SetBorderRight(blackBorder).SetPadding(5f);
+            var detailsTable = new PdfTable(new float[] { 215f, 320f }).UseAllAvailableWidth().SetMarginBottom(10f);
+            detailsTable.AddCell(LabelCell("Application Number :")); detailsTable.AddCell(ValueCell(entity.ApplicationId));
+            detailsTable.AddCell(LabelCell("Registry Number of Boiler :")); detailsTable.AddCell(ValueCell(entity.BoilerRegistrationNo));
+            detailsTable.AddCell(LabelCell("Type of Boiler :")); detailsTable.AddCell(ValueCell(boilerTypeName));
+            detailsTable.AddCell(LabelCell("Boiler Rating (m2) :")); detailsTable.AddCell(ValueCell(entity.BoilerDetail?.HeatingSurfaceArea?.ToString("0.00")));
 
-            var detailsTable = new PdfTable(new float[] { 150f, 350f }).UseAllAvailableWidth().SetMarginBottom(10f);
-            detailsTable.AddCell(BlackCell("Registration No", boldFont)); detailsTable.AddCell(BlackCell(entity.BoilerRegistrationNo ?? "-", regularFont));
-            detailsTable.AddCell(BlackCell("Maker Number", boldFont)); detailsTable.AddCell(BlackCell(entity.BoilerDetail?.MakerNumber ?? "-", regularFont));
-            detailsTable.AddCell(BlackCell("Boiler Type", boldFont)); detailsTable.AddCell(BlackCell(entity.BoilerDetail?.BoilerType?.ToString() ?? "-", regularFont));
-            detailsTable.AddCell(BlackCell("Heating Surface Area", boldFont)); detailsTable.AddCell(BlackCell(entity.BoilerDetail?.HeatingSurfaceArea?.ToString() ?? "-", regularFont));
-            detailsTable.AddCell(BlackCell("Evaporation Capacity", boldFont)); detailsTable.AddCell(BlackCell(entity.BoilerDetail?.EvaporationCapacity?.ToString() ?? "-", regularFont));
-            detailsTable.AddCell(BlackCell("Working Pressure", boldFont)); detailsTable.AddCell(BlackCell(entity.BoilerDetail?.IntendedWorkingPressure?.ToString() ?? "-", regularFont));
-            detailsTable.AddCell(BlackCell("Year Of Make", boldFont)); detailsTable.AddCell(BlackCell(entity.BoilerDetail?.YearOfMake?.ToString() ?? "-", regularFont));
+            var makerLine = string.Join(", ", new[] { entity.BoilerDetail?.MakerNumber, entity.BoilerDetail?.YearOfMake?.ToString() }.Where(s => !string.IsNullOrWhiteSpace(s)));
+            detailsTable.AddCell(LabelCell("Place and year of manufacture :")); detailsTable.AddCell(ValueCell(makerLine));
+
+            var evapRow = entity.BoilerDetail?.EvaporationCapacity?.ToString("0.00");
+            detailsTable.AddCell(LabelCell("Maximum continuous Evaporation (kg/hr) :")); detailsTable.AddCell(ValueCell(evapRow));
+
+            detailsTable.AddCell(LabelCell("Name of Owner :")); detailsTable.AddCell(ValueCell(owner?.FullName));
+
+            var situation = string.Join(", ", new[] {
+                entity.BoilerDetail?.AddressLine1,
+                entity.BoilerDetail?.AddressLine2,
+                entity.BoilerDetail?.Area
+            }.Where(s => !string.IsNullOrWhiteSpace(s)));
+            detailsTable.AddCell(LabelCell("Situation of Boiler :")); detailsTable.AddCell(ValueCell(situation));
+
             document.Add(detailsTable);
 
-            document.Add(new Paragraph("Your Boiler is registered under the Indian Boilers Act, 1923 and the rules made thereunder.").SetFont(regularFont).SetFontSize(11).SetMarginBottom(20f));
+            // Certification paragraph — pressure and period
+            var workingPressure = entity.BoilerDetail?.IntendedWorkingPressure?.ToString("0.00") ?? "-";
+            var pressureUnit = string.IsNullOrWhiteSpace(entity.BoilerDetail?.PressureUnit) ? "kg/cm2" : entity.BoilerDetail!.PressureUnit!;
+            document.Add(new Paragraph($"Hydraulically tested on - to - {pressureUnit}")
+                .SetFont(regularFont).SetFontSize(10).SetMarginBottom(6f));
 
+            document.Add(new Paragraph(
+                $"I hereby certify that the above described boiler is permitted by me / the Chief Inspector under the provisions of Section 7/8 of the Boilers Act No. V of 1923, to be worked at a Maximum pressure of {workingPressure} {pressureUnit} for the period from {periodStart:dd/MM/yyyy} to {periodEnd:dd/MM/yyyy}")
+                .SetFont(regularFont).SetFontSize(10).SetTextAlignment(TextAlignment.JUSTIFIED).SetMarginBottom(6f));
+
+            document.Add(new Paragraph(
+                "The loading of the spg. loaded safety valve is not to exceed max. working pressure allowed. I further certify that the main steam pipe was tested hydraulically to a pressure of - last on -")
+                .SetFont(regularFont).SetFontSize(10).SetTextAlignment(TextAlignment.JUSTIFIED).SetMarginBottom(10f));
+
+            // Repairs / Remarks / Fee rows
+            var kvTable = new PdfTable(new float[] { 90f, 420f }).UseAllAvailableWidth().SetMarginBottom(6f);
+            PdfCell FlatLabel(string text) => new PdfCell().Add(new Paragraph(text).SetFont(boldFont).SetFontSize(9.5f)).SetBorder(Border.NO_BORDER).SetPadding(3f);
+            PdfCell FlatValue(string? text) => new PdfCell().Add(new Paragraph(string.IsNullOrWhiteSpace(text) ? "-" : text).SetFont(regularFont).SetFontSize(9.5f)).SetBorder(Border.NO_BORDER).SetPadding(3f);
+            kvTable.AddCell(FlatLabel("Repairs :")); kvTable.AddCell(FlatValue(null));
+            kvTable.AddCell(FlatLabel("Remarks :")); kvTable.AddCell(FlatValue(null));
+            kvTable.AddCell(FlatLabel("Fee (Rs.) :")); kvTable.AddCell(FlatValue(entity.Amount > 0 ? entity.Amount.ToString("0.00") : null));
+            kvTable.AddCell(FlatLabel("Paid on :")); kvTable.AddCell(FlatValue(null));
+            kvTable.AddCell(FlatLabel("Dated at :")); kvTable.AddCell(FlatValue($"JAIPUR, {DateTime.Today:dd/MM/yyyy}"));
+            document.Add(kvTable);
+
+            // Verification footnote
             var pageWidth = pdf.GetDefaultPageSize().GetWidth();
-            document.Add(new Paragraph("This is a computer generated certificate and bears scanned signature. No physical signature is required on this certificate. You can verify this certificate by visiting www.rajfab.rajasthan.gov.in and entering Application No./ID after clicking the link for verification on the page.").SetFont(regularFont).SetFontSize(6.5f).SetFontColor(ColorConstants.GRAY).SetTextAlignment(TextAlignment.JUSTIFIED).SetMultipliedLeading(1.1f).SetFixedPosition(35, 8, pageWidth - 70));
+            document.Add(new Paragraph("This is a computer generated certificate and bears scanned signature. No physical signature is required on this certificate. You can verify this certificate by visiting www.rajfab.rajasthan.gov.in and entering Application No./ID after clicking the link for verification on the page.")
+                .SetFont(regularFont).SetFontSize(6.5f).SetFontColor(ColorConstants.GRAY).SetTextAlignment(TextAlignment.JUSTIFIED).SetMultipliedLeading(1.1f).SetFixedPosition(35, 8, pageWidth - 70));
 
             return fileUrl;
+        }
+
+        public async Task<string> GenerateRegistrationCertificateAsync(CertificateRequestDto dto, Guid userId, string applicationId)
+        {
+            var moduleContext = "Issued on Boiler Registration";
+            return await BuildBoilerCertificateAsync(dto, userId, applicationId, applicationId, ApplicationTypeNames.BoilerRegistration, moduleContext);
+        }
+
+        public async Task<string> GenerateRepairModificationCertificateAsync(CertificateRequestDto dto, Guid userId, string applicationId)
+        {
+            var repair = await _dbcontext.BoilerRepairModifications
+                .FirstOrDefaultAsync(r => r.ApplicationId == applicationId);
+            if (repair == null)
+                throw new KeyNotFoundException("Boiler repair/modification application not found");
+            if (!string.Equals(repair.Status, ApplicationStatus.Approved, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Application must be approved before issuing a certificate.");
+
+            var registration = await ResolveRegistrationAsync(repair.BoilerRegistrationNo, repair.BoilerRegistrationId);
+            if (registration?.ApplicationId == null)
+                throw new KeyNotFoundException("Underlying boiler registration not found for this repair/modification");
+
+            // "RepairType" distinguishes modification vs repair — keep constant resolution explicit.
+            var isModification = !string.IsNullOrWhiteSpace(repair.RepairType)
+                && repair.RepairType.Contains("Modification", StringComparison.OrdinalIgnoreCase);
+            var moduleName = isModification ? ApplicationTypeNames.BoilerModification : ApplicationTypeNames.BoilerRepair;
+            var moduleContext = isModification ? "Re-issued after Boiler Modification" : "Re-issued after Boiler Repair";
+
+            return await BuildBoilerCertificateAsync(dto, userId, applicationId, registration.ApplicationId, moduleName, moduleContext);
+        }
+
+        public async Task<string> GenerateClosureCertificateAsync(CertificateRequestDto dto, Guid userId, string applicationId)
+        {
+            var closure = await _dbcontext.BoilerClosures
+                .FirstOrDefaultAsync(c => c.ApplicationId == applicationId);
+            if (closure == null)
+                throw new KeyNotFoundException("Boiler closure application not found");
+            if (!string.Equals(closure.Status, ApplicationStatus.Approved, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Application must be approved before issuing a certificate.");
+
+            var registration = await ResolveRegistrationAsync(closure.BoilerRegistrationNo, closure.BoilerRegistrationId);
+            if (registration?.ApplicationId == null)
+                throw new KeyNotFoundException("Underlying boiler registration not found for this closure");
+
+            var moduleContext = $"Issued on Boiler Closure ({closure.ClosureType})";
+            return await BuildBoilerCertificateAsync(dto, userId, applicationId, registration.ApplicationId, ApplicationTypeNames.BoilerClosure, moduleContext);
+        }
+
+        private async Task<BoilerRegistration?> ResolveRegistrationAsync(string? boilerRegistrationNo, Guid? boilerRegistrationId)
+        {
+            if (boilerRegistrationId.HasValue && boilerRegistrationId.Value != Guid.Empty)
+            {
+                var byId = await _dbcontext.BoilerRegistrations
+                    .FirstOrDefaultAsync(b => b.Id == boilerRegistrationId.Value);
+                if (byId != null) return byId;
+            }
+            if (!string.IsNullOrWhiteSpace(boilerRegistrationNo))
+            {
+                return await _dbcontext.BoilerRegistrations
+                    .FirstOrDefaultAsync(b => b.BoilerRegistrationNo == boilerRegistrationNo);
+            }
+            return null;
+        }
+
+        private async Task<string> BuildBoilerCertificateAsync(
+            CertificateRequestDto dto,
+            Guid userId,
+            string originalApplicationId,
+            string registrationApplicationId,
+            string moduleName,
+            string? moduleContext)
+        {
+            if (dto == null) throw new ArgumentNullException(nameof(dto));
+
+            // For the registration flow, the originalApplicationId IS the registration one.
+            // For repair/closure, originalApplicationId belongs to the repair/closure row, but
+            // the Form VI is always about the underlying boiler.
+            if (string.Equals(moduleName, ApplicationTypeNames.BoilerRegistration, StringComparison.OrdinalIgnoreCase))
+            {
+                var reg = await _dbcontext.BoilerRegistrations
+                    .FirstOrDefaultAsync(b => b.ApplicationId == originalApplicationId);
+                if (reg == null)
+                    throw new KeyNotFoundException("Boiler registration not found");
+                if (!string.Equals(reg.Status, ApplicationStatus.Approved, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("Application must be approved before issuing a certificate.");
+            }
+
+            var user = await _dbcontext.Users.FirstOrDefaultAsync(u => u.Id == userId)
+                ?? throw new KeyNotFoundException("Issuing user not found");
+
+            var officePost = await (
+                from ur in _dbcontext.UserRoles
+                join r in _dbcontext.Roles on ur.RoleId equals r.Id
+                join p in _dbcontext.Posts on r.PostId equals p.Id
+                join o in _dbcontext.Offices on r.OfficeId equals o.Id
+                join c in _dbcontext.Cities on o.CityId equals c.Id
+                where ur.UserId == userId
+                select new
+                {
+                    PostName = p.Name,
+                    CityName = c.Name,
+                    PostId = p.Id
+                }
+            ).FirstOrDefaultAsync() ?? throw new Exception("No office post found for this user");
+
+            var postNameLabel = $"{officePost.PostName}, {officePost.CityName}, Rajasthan";
+            var pdfUrl = await GenerateCertificatePdfAsync(registrationApplicationId, postNameLabel, user.FullName, moduleContext);
+
+            var registration = await _dbcontext.BoilerRegistrations
+                .FirstOrDefaultAsync(b => b.ApplicationId == registrationApplicationId)
+                ?? throw new KeyNotFoundException("Boiler registration not found for certificate");
+
+            var module = await _dbcontext.Modules.FirstOrDefaultAsync(m => m.Name == moduleName)
+                ?? throw new Exception($"Module '{moduleName}' not found");
+
+            var registrationNumber = registration.BoilerRegistrationNo ?? registrationApplicationId;
+
+            var maxVersion = await _dbcontext.Certificates
+                .Where(c => c.RegistrationNumber == registrationNumber)
+                .Select(c => (decimal?)c.CertificateVersion)
+                .MaxAsync();
+
+            var newVersion = maxVersion == null
+                ? 1.0m
+                : Math.Round(maxVersion.Value + 0.1m, 1);
+
+            var certificate = new Certificate
+            {
+                Id = Guid.NewGuid(),
+                RegistrationNumber = registrationNumber,
+                ApplicationId = originalApplicationId,
+                CertificateVersion = newVersion,
+                CertificateUrl = pdfUrl,
+                IssuedAt = DateTime.Now,
+                IssuedByUserId = userId,
+                Status = "PendingESign",
+                ModuleId = module.Id,
+                StartDate = DateTime.Today,
+                EndDate = null,
+                Remarks = dto.Remarks
+            };
+
+            _dbcontext.Certificates.Add(certificate);
+
+            _dbcontext.ApplicationHistories.Add(new ApplicationHistory
+            {
+                ApplicationId = originalApplicationId,
+                ApplicationType = moduleName,
+                Action = "Certificate Generated",
+                PreviousStatus = null,
+                NewStatus = "",
+                Comments = $"Certificate Generated by {officePost.PostName}, {officePost.CityName}",
+                ActionBy = officePost.PostId.ToString(),
+                ActionByName = $"{officePost.PostName}, {officePost.CityName}",
+                ActionDate = DateTime.Now
+            });
+
+            await _dbcontext.SaveChangesAsync();
+
+            return certificate.Id.ToString();
         }
 
         private sealed class PageBorderEventHandler : AbstractPdfDocumentEventHandler

@@ -29,6 +29,10 @@ namespace RajFabAPI.Services.Interface
         Task<string> GenerateBoilerApplicationPdfAsync(string applicationId);
         Task<string> GenerateBoilerRegistrationNoAsync();
         Task<string> GenerateObjectionLetter(BoilerObjectionLetterDto dto, string registrationId);
-        Task<string> GenerateCertificatePdfAsync(string applicationId, string postName, string userName);
+        Task<string> GenerateCertificatePdfAsync(string applicationId, string postName, string userName, string? moduleContext = null);
+
+        Task<string> GenerateRegistrationCertificateAsync(CertificateRequestDto dto, Guid userId, string applicationId);
+        Task<string> GenerateRepairModificationCertificateAsync(CertificateRequestDto dto, Guid userId, string applicationId);
+        Task<string> GenerateClosureCertificateAsync(CertificateRequestDto dto, Guid userId, string applicationId);
     }
 }
