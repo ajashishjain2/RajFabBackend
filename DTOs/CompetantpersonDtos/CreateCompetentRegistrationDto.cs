@@ -155,6 +155,7 @@ public class CompetentEquipmentDetailsDto
     public decimal Version { get; set; }
 
     public DateTime? ValidUpto { get; set; }
+    public CompetentPersonDto? CompetentPersonDetails { get; set; }
 
     public List<CompetentEquipmentDto>? Equipments { get; set; }
 

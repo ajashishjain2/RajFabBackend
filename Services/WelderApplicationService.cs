@@ -533,6 +533,12 @@ namespace RajFabAPI.Services
                 .OrderByDescending(t => t.CreatedAt)
                 .ToListAsync();
 
+            var applicationHistory = await _dbcontext.Set<ApplicationHistory>()
+                .AsNoTracking()
+                .Where(t => t.ApplicationId == applicationId)
+                .OrderByDescending(t => t.ActionDate)
+                .ToListAsync();    
+
             return new GetWelderResponseDto
             {
                
@@ -549,7 +555,7 @@ namespace RajFabAPI.Services
                 ObjectionLetterUrl = objectionLetter?.FileUrl,
                 CertificateUrl = certificate?.CertificateUrl,
                 TransactionHistory = transactionHistory,
-
+                ApplicationHistory = applicationHistory,
                 WelderDetail = registration.WelderDetail == null ? null : new WelderDetailDto
                 {
                     Name = registration.WelderDetail.Name,
