@@ -21,8 +21,11 @@ namespace RajFabAPI.DTOs
     public Guid ModuleId { get; set; }
     public string ModuleName { get; set; } = string.Empty;
 
-    public Guid FactoryCategoryId { get; set; }
+    public Guid? FactoryCategoryId { get; set; }
     public string FactoryCategoryName { get; set; } = string.Empty;
+
+    public Guid? BoilerCategoryMasterId { get; set; }
+    public string BoilerCategoryMasterName { get; set; } = string.Empty;
 
     public int LevelCount { get; set; }
     public bool IsActive { get; set; }
@@ -46,8 +49,9 @@ namespace RajFabAPI.DTOs
     [Required]
     public Guid ModuleId { get; set; }
 
-    [Required]
-    public Guid FactoryCategoryId { get; set; }
+    public Guid? FactoryCategoryId { get; set; }
+
+    public Guid? BoilerCategoryMasterId { get; set; }
 
     [Required]
     [Range(1, 5)]
@@ -63,9 +67,10 @@ namespace RajFabAPI.DTOs
     [Required]
     [Range(1, 5)]
     public int LevelCount { get; set; }
-    
-    [Required]
-    public Guid FactoryCategoryId { get; set; }
+
+    public Guid? FactoryCategoryId { get; set; }
+
+    public Guid? BoilerCategoryMasterId { get; set; }
 
     public bool IsActive { get; set; }
 

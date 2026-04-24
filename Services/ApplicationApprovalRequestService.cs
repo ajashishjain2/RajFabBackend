@@ -1077,8 +1077,19 @@ namespace RajFabAPI.Services
         private async Task UpdateStatusInRespectiveApplications(ApplicationApprovalRequest entity, string status)
         {
             var appRegDetail = _db.ApplicationRegistrations.FirstOrDefault(x => x.Id == entity.ApplicationRegistrationId && x.ModuleId == entity.ModuleId);
-            var regId = appRegDetail?.ApplicationId;
-            var module = _db.Modules.FirstOrDefault(x => x.Id == appRegDetail.ModuleId);
+            if (appRegDetail == null)
+            {
+                _logger.LogWarning("ApplicationRegistration not found for ApplicationRegistrationId {AppRegId} and ModuleId {ModuleId}; skipping status update.", entity.ApplicationRegistrationId, entity.ModuleId);
+                return;
+            }
+            var regId = appRegDetail.ApplicationId;
+            var module = _db.Modules.FirstOrDefault(x => x.Id == entity.ModuleId);
+
+            if (module == null)
+            {
+                _logger.LogWarning("Module not found for ModuleId {ModuleId}; skipping status update.", entity.ModuleId);
+                return;
+            }
 
             if ((module.Name == ApplicationTypeNames.NewEstablishment) || (module.Name == ApplicationTypeNames.FactoryAmendment) || (module.Name == ApplicationTypeNames.FactoryRenewal))
             {

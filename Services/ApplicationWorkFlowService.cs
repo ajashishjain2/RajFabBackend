@@ -42,7 +42,9 @@ namespace RajFabAPI.Services
                     ModuleName = w.Module.Name,
 
                     FactoryCategoryId = w.FactoryCategoryId,
-                    FactoryCategoryName = w.FactoryCategory.Name,
+                    FactoryCategoryName = w.FactoryCategory != null ? w.FactoryCategory.Name : string.Empty,
+                    BoilerCategoryMasterId = w.BoilerCategoryMasterId,
+                    BoilerCategoryMasterName = w.BoilerCategoryMaster != null ? w.BoilerCategoryMaster.Name : string.Empty,
 
                     LevelCount = w.LevelCount,
                     IsActive = w.IsActive,
@@ -93,7 +95,9 @@ namespace RajFabAPI.Services
                     ModuleName = w.Module.Name,
 
                     FactoryCategoryId = w.FactoryCategoryId,
-                    FactoryCategoryName = w.FactoryCategory.Name,
+                    FactoryCategoryName = w.FactoryCategory != null ? w.FactoryCategory.Name : string.Empty,
+                    BoilerCategoryMasterId = w.BoilerCategoryMasterId,
+                    BoilerCategoryMasterName = w.BoilerCategoryMaster != null ? w.BoilerCategoryMaster.Name : string.Empty,
 
                     LevelCount = w.LevelCount,
                     IsActive = w.IsActive,
@@ -139,13 +143,15 @@ namespace RajFabAPI.Services
                     var exists = await _context.ApplicationWorkFlows.AnyAsync(w =>
                         w.OfficeId == dto.OfficeId &&
                         w.ModuleId == row.ModuleId &&
-                        w.FactoryCategoryId == row.FactoryCategoryId &&
-                        w.IsActive
+                        w.IsActive &&
+                        (row.BoilerCategoryMasterId.HasValue
+                            ? w.BoilerCategoryMasterId == row.BoilerCategoryMasterId
+                            : w.FactoryCategoryId == row.FactoryCategoryId)
                     );
 
                     if (exists)
                         throw new ValidationException(
-                            "Application workflow already exists for this Office, Module and Factory Category."
+                            "Application workflow already exists for this Office, Module and Category."
                         );
 
                     // 🔢 Validate levels
@@ -170,6 +176,7 @@ namespace RajFabAPI.Services
                         OfficeId = dto.OfficeId,
                         ModuleId = row.ModuleId,
                         FactoryCategoryId = row.FactoryCategoryId,
+                        BoilerCategoryMasterId = row.BoilerCategoryMasterId,
                         LevelCount = row.LevelCount,
                         IsActive = true,
                         Levels = row.Levels.Select(l => new ApplicationWorkFlowLevel
@@ -208,6 +215,7 @@ namespace RajFabAPI.Services
             workflow.LevelCount = dto.LevelCount;
             workflow.IsActive = dto.IsActive;
             workflow.FactoryCategoryId = dto.FactoryCategoryId;
+            workflow.BoilerCategoryMasterId = dto.BoilerCategoryMasterId;
             workflow.UpdatedAt = DateTime.Now;
 
             var existingLevels = await _context.ApplicationWorkFlowLevels
@@ -286,6 +294,9 @@ namespace RajFabAPI.Services
                 OfficeId = w.OfficeId,
                 ModuleId = w.ModuleId,
                 FactoryCategoryId = w.FactoryCategoryId,
+                FactoryCategoryName = w.FactoryCategory?.Name ?? string.Empty,
+                BoilerCategoryMasterId = w.BoilerCategoryMasterId,
+                BoilerCategoryMasterName = w.BoilerCategoryMaster?.Name ?? string.Empty,
                 LevelCount = w.LevelCount,
                 IsActive = w.IsActive,
                 Levels = w.Levels

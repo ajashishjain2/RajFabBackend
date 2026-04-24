@@ -16,9 +16,11 @@ namespace RajFabAPI.Models
     public Guid ModuleId { get; set; }
     public FormModule Module { get; set; } = null!;
 
-    [Required]
-    public Guid FactoryCategoryId { get; set; }
-    public FactoryCategory FactoryCategory { get; set; } = null!;
+    public Guid? FactoryCategoryId { get; set; }
+    public FactoryCategory? FactoryCategory { get; set; }
+
+    public Guid? BoilerCategoryMasterId { get; set; }
+    public BoilerCategoryMaster? BoilerCategoryMaster { get; set; }
 
     [Required]
     [Range(1, 5)]

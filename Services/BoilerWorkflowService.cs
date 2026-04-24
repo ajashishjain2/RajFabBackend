@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using RajFabAPI.Data;
 using RajFabAPI.DTOs;
@@ -17,6 +18,27 @@ namespace RajFabAPI.Services
         {
             _context = context;
             _boilerRegService = boilerRegService;
+        }
+
+        private async Task<T> WithConnectionAsync<T>(Func<IDbConnection, Task<T>> func)
+        {
+            var conn = _context.Database.GetDbConnection();
+            bool opened = false;
+            if (conn.State != ConnectionState.Open)
+            {
+                await conn.OpenAsync();
+                opened = true;
+            }
+            try { return await func(conn); }
+            finally { if (opened) await conn.CloseAsync(); }
+        }
+
+        private static IDbDataParameter Param(IDbCommand cmd, string name, object value)
+        {
+            var p = cmd.CreateParameter();
+            p.ParameterName = name;
+            p.Value = value;
+            return p;
         }
 
         // ────────────────────────────────────────────────────────────────────
@@ -876,10 +898,29 @@ namespace RajFabAPI.Services
             var levels = workflow.Levels.OrderBy(l => l.LevelNumber).ToList();
 
             var postIds = levels.Select(l => l.OfficePostId).Distinct().ToList();
-            var postNames = await _context.Roles
-                .Include(r => r.Post)
-                .Where(r => postIds.Contains(r.Id))
-                .ToDictionaryAsync(r => r.Id, r => r.Post.Name ?? string.Empty);
+            Dictionary<Guid, string> postNames;
+            if (postIds.Count == 0)
+            {
+                postNames = [];
+            }
+            else
+            {
+                postNames = await WithConnectionAsync(async conn =>
+                {
+                    var result = new Dictionary<Guid, string>();
+                    using var cmd = conn.CreateCommand();
+                    var paramNames = postIds.Select((_, i) => $"@pid{i}").ToList();
+                    cmd.CommandText = $@"SELECT r.Id, p.Name FROM Roles r
+                        INNER JOIN Posts p ON r.PostId = p.Id
+                        WHERE r.Id IN ({string.Join(",", paramNames)})";
+                    for (int i = 0; i < postIds.Count; i++)
+                        cmd.Parameters.Add(Param(cmd, $"@pid{i}", postIds[i]));
+                    using var reader = await ((System.Data.Common.DbCommand)cmd).ExecuteReaderAsync();
+                    while (await reader.ReadAsync())
+                        result[reader.GetGuid(0)] = reader.IsDBNull(1) ? "" : reader.GetString(1);
+                    return result;
+                });
+            }
 
             return new InspectionScrutinyWorkflowResponseDto
             {

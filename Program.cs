@@ -193,6 +193,8 @@ builder.Services.AddScoped<IInspectorApplicationAssignmentService, InspectorAppl
 builder.Services.AddScoped<IPostService, PostService>();
 builder.Services.AddScoped<IWorkerRangeService, WorkerRangeService>();
 builder.Services.AddScoped<IFactoryCategoryService, FactoryCategoryService>();
+builder.Services.AddScoped<IBoilerTypeMasterService, BoilerTypeMasterService>();
+builder.Services.AddScoped<IBoilerCategoryMasterService, BoilerCategoryMasterService>();
 builder.Services.AddScoped<IRoleInspectionPrivilegeService, RoleInspectionPrivilegeService>();
 builder.Services.AddScoped<IOfficeLevelService, OfficeLevelService>();
 builder.Services.AddScoped<IOfficePostLevelService, OfficePostLevelService>();

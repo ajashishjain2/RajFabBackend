@@ -2327,12 +2327,133 @@ ALTER TABLE [dbo].[AnnualReturns] ADD  CONSTRAINT [DF_AnnualReturns_UpdatedAt]  
 GO
 
 ALTER TABLE AnnualReturns
-ADD 
+ADD
     ApplicationNumber NVARCHAR(50) NOT NULL DEFAULT '',
     ApplicationPDFUrl NVARCHAR(500) NOT NULL DEFAULT '',
     ObjectionLetterUrl NVARCHAR(500) NOT NULL DEFAULT '',
     Status NVARCHAR(20) NOT NULL DEFAULT 'Pending';
 
+-- ============================================================
+-- Boiler Type Master
+-- ============================================================
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[BoilerTypeMasters]
+(
+    [Id]            [uniqueidentifier] NOT NULL,
+    [Name]          [nvarchar](200)    NULL,
+    [WorkerRangeId] [uniqueidentifier] NOT NULL,
+    [IsActive]      [bit]              NOT NULL,
+    [CreatedAt]     [datetime2](7)     NOT NULL,
+    [UpdatedAt]     [datetime2](7)     NOT NULL,
+    CONSTRAINT [PK_BoilerTypeMasters] PRIMARY KEY CLUSTERED
+(
+    [Id] ASC
+) WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF,
+        ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[BoilerTypeMasters]
+    ADD CONSTRAINT [DF_BoilerTypeMasters_Id]        DEFAULT (NEWID())    FOR [Id]
+GO
+ALTER TABLE [dbo].[BoilerTypeMasters]
+    ADD CONSTRAINT [DF_BoilerTypeMasters_IsActive]  DEFAULT ((1))        FOR [IsActive]
+GO
+ALTER TABLE [dbo].[BoilerTypeMasters]
+    ADD CONSTRAINT [DF_BoilerTypeMasters_CreatedAt] DEFAULT (sysdatetime()) FOR [CreatedAt]
+GO
+ALTER TABLE [dbo].[BoilerTypeMasters]
+    ADD CONSTRAINT [DF_BoilerTypeMasters_UpdatedAt] DEFAULT (sysdatetime()) FOR [UpdatedAt]
+GO
+
+ALTER TABLE [dbo].[BoilerTypeMasters] WITH CHECK
+    ADD CONSTRAINT [FK_BoilerTypeMasters_WorkerRanges]
+    FOREIGN KEY ([WorkerRangeId]) REFERENCES [dbo].[WorkerRanges] ([Id])
+GO
+ALTER TABLE [dbo].[BoilerTypeMasters] CHECK CONSTRAINT [FK_BoilerTypeMasters_WorkerRanges]
+GO
+
+-- ============================================================
+-- Boiler Category Master
+-- ============================================================
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[BoilerCategoryMasters]
+(
+    [Id]                  [uniqueidentifier] NOT NULL,
+    [Name]                [nvarchar](200)    NOT NULL,
+    [BoilerTypeMasterId]  [uniqueidentifier] NOT NULL,
+    [IsActive]            [bit]              NOT NULL,
+    [CreatedAt]           [datetime2](7)     NOT NULL,
+    [UpdatedAt]           [datetime2](7)     NOT NULL,
+    CONSTRAINT [PK_BoilerCategoryMasters] PRIMARY KEY CLUSTERED
+(
+    [Id] ASC
+) WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF,
+        ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[BoilerCategoryMasters]
+    ADD CONSTRAINT [DF_BoilerCategoryMasters_Id]        DEFAULT (NEWID())    FOR [Id]
+GO
+ALTER TABLE [dbo].[BoilerCategoryMasters]
+    ADD CONSTRAINT [DF_BoilerCategoryMasters_IsActive]  DEFAULT ((1))        FOR [IsActive]
+GO
+ALTER TABLE [dbo].[BoilerCategoryMasters]
+    ADD CONSTRAINT [DF_BoilerCategoryMasters_CreatedAt] DEFAULT (sysdatetime()) FOR [CreatedAt]
+GO
+ALTER TABLE [dbo].[BoilerCategoryMasters]
+    ADD CONSTRAINT [DF_BoilerCategoryMasters_UpdatedAt] DEFAULT (sysdatetime()) FOR [UpdatedAt]
+GO
+
+ALTER TABLE [dbo].[BoilerCategoryMasters] WITH CHECK
+    ADD CONSTRAINT [FK_BoilerCategoryMasters_BoilerTypeMasters]
+    FOREIGN KEY ([BoilerTypeMasterId]) REFERENCES [dbo].[BoilerTypeMasters] ([Id])
+GO
+ALTER TABLE [dbo].[BoilerCategoryMasters] CHECK CONSTRAINT [FK_BoilerCategoryMasters_BoilerTypeMasters]
+GO
+
 
 ALTER TABLE AnnualReturns
     ALTER COLUMN Status NVARCHAR(50);
+
+-- ============================================================
+-- ApplicationWorkFlows: support both Factory and Boiler category
+-- ============================================================
+
+-- Make FactoryCategoryId nullable (boiler workflows won't use it)
+ALTER TABLE [dbo].[ApplicationWorkFlows]
+    ALTER COLUMN [FactoryCategoryId] [uniqueidentifier] NULL;
+GO
+
+-- Add nullable BoilerCategoryMasterId FK → BoilerCategoryMasters
+ALTER TABLE [dbo].[ApplicationWorkFlows]
+    ADD [BoilerCategoryMasterId] [uniqueidentifier] NULL;
+GO
+
+ALTER TABLE [dbo].[ApplicationWorkFlows] WITH CHECK
+    ADD CONSTRAINT [FK_ApplicationWorkFlows_BoilerCategoryMasters]
+    FOREIGN KEY ([BoilerCategoryMasterId]) REFERENCES [dbo].[BoilerCategoryMasters] ([Id]);
+GO
+ALTER TABLE [dbo].[ApplicationWorkFlows]
+    CHECK CONSTRAINT [FK_ApplicationWorkFlows_BoilerCategoryMasters];
+GO
+
+-- ============================================================
+-- BoilerTypeMasters: Name is optional (not required from UI)
+-- ============================================================
+
+ALTER TABLE [dbo].[BoilerTypeMasters]
+    ALTER COLUMN [Name] [nvarchar](200) NULL;
