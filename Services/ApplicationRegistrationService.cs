@@ -327,7 +327,9 @@ namespace RajFabAPI.Services
                         });
                     }
                 }
-                else if (appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerRegistration)
+                else if (appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerRegistration ||
+                         appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerAmendment ||
+                         appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerRenewal)
                 {
                     var boilerReg = await _db.Set<BoilerRegistration>()
                         .FirstOrDefaultAsync(x => x.ApplicationId == appRegistration.ApplicationId);
@@ -659,7 +661,8 @@ namespace RajFabAPI.Services
                 else if (
                     appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerAttendant ||
                     appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerFoAttendant ||
-                    appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerFoeAttendant)
+                    appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerFoeAttendant ||
+                    appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerBoeAttendant)
                 {
                     var cert = await _db.BoilerCertificateApplications
                         .FirstOrDefaultAsync(x => x.ApplicationId == appRegistration.ApplicationId);
@@ -677,7 +680,9 @@ namespace RajFabAPI.Services
                         IsESignCompletedOccupier = appRegistration.IsESignCompletedOccupier,
                     });
                 }
-                else if (appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerRepair || appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerModification)
+                else if (appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerRepair ||
+                         appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerModification ||
+                         appRegistration.ApplicationTypeName == ApplicationTypeNames.BoilerClosure)
                 {
                     var boilerModification = await _db.Set<BoilerRepairModification>()
                        .FirstOrDefaultAsync(x => x.ApplicationId == appRegistration.ApplicationId);

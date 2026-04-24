@@ -99,9 +99,16 @@ namespace RajFabAPI.Services
 
             type = type?.ToLower() ?? "new";
 
+            // Resolve correct module based on type
+            string moduleName = type switch
+            {
+                "amend" => ApplicationTypeNames.StplAmendment,
+                _ => ApplicationTypeNames.Stplregistration
+            };
+
             var module = await _dbcontext.Set<FormModule>()
-                       .FirstOrDefaultAsync(m => m.Name == ApplicationTypeNames.Stplregistration)
-                       ?? throw new Exception("Stpl  Registration module not found in FormModules. Please ensure the module is seeded.");
+                       .FirstOrDefaultAsync(m => m.Name == moduleName)
+                       ?? throw new Exception($"Module '{moduleName}' not found in FormModules.");
 
             await using var tx = await _dbcontext.Database.BeginTransactionAsync();
 
@@ -237,6 +244,18 @@ namespace RajFabAPI.Services
                     ActionByName = "Applicant",
                     ActionDate = DateTime.Now
                 });
+
+                var appReg = new ApplicationRegistration
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    ModuleId = module.Id,
+                    UserId = userId,
+                    ApplicationId = entity.ApplicationId,
+                    ApplicationRegistrationNumber = entity.ApplicationId,
+                    CreatedDate = DateTime.Now,
+                    UpdatedDate = DateTime.Now
+                };
+                _dbcontext.ApplicationRegistrations.Add(appReg);
 
                 await _dbcontext.SaveChangesAsync();
 
@@ -403,6 +422,18 @@ namespace RajFabAPI.Services
                     ActionByName = "Applicant",
                     ActionDate = DateTime.Now
                 });
+
+                var appReg = new ApplicationRegistration
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    ModuleId = module.Id,
+                    UserId = userId,
+                    ApplicationId = entity.ApplicationId,
+                    ApplicationRegistrationNumber = entity.ApplicationId,
+                    CreatedDate = DateTime.Now,
+                    UpdatedDate = DateTime.Now
+                };
+                _dbcontext.ApplicationRegistrations.Add(appReg);
 
                 await _dbcontext.SaveChangesAsync();
                 await tx.CommitAsync();
