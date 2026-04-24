@@ -72,6 +72,8 @@ namespace RajFabAPI.Constants
             public const string BoilerRepair = "Boiler Repair";
 
             public const string BoilerModification = "Boiler Modification";
+
+            public const string BoilerClosure = "Boiler Closure";
         }
 
         public static class BoilerApplicationType
