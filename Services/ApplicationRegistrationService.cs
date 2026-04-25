@@ -1634,16 +1634,66 @@ namespace RajFabAPI.Services
                              module.Name == ApplicationTypeNames.BoilerClosure ||
                              module.Name == ApplicationTypeNames.BoilerInspection)
                     {
-                        var boilerReg = await _db.Set<BoilerRegistration>()
-                            .Include(b => b.BoilerDetail)
-                            .FirstOrDefaultAsync(x => x.ApplicationId == appReg.ApplicationId);
-                        if (boilerReg != null)
+                        // For Closure: look up via BoilerClosures table, then resolve parent boiler
+                        if (module.Name == ApplicationTypeNames.BoilerClosure)
                         {
-                            boilerReg.IsESignCompleted = true;
-                            boilerReg.UpdatedAt = DateTime.Now;
-                            applicationUrl = boilerReg.ApplicationPDFUrl;
-                            if (boilerReg.BoilerDetail?.SubDivisionId != null)
-                                subDivisionId = boilerReg.BoilerDetail.SubDivisionId.Value;
+                            var closure = await _db.Set<BoilerClosure>()
+                                .FirstOrDefaultAsync(x => x.ApplicationId == appReg.ApplicationId);
+                            if (closure != null)
+                            {
+                                closure.IsESignCompleted = true;
+                                applicationUrl = closure.ApplicationPDFUrl;
+                                var parentBoiler = await _db.Set<BoilerRegistration>()
+                                    .Include(b => b.BoilerDetail)
+                                    .Where(x => x.BoilerRegistrationNo == closure.BoilerRegistrationNo && x.Status == "Approved")
+                                    .OrderByDescending(x => x.Version)
+                                    .FirstOrDefaultAsync();
+                                if (parentBoiler != null)
+                                {
+                                    if (string.IsNullOrEmpty(applicationUrl))
+                                        applicationUrl = parentBoiler.ApplicationPDFUrl;
+                                    if (parentBoiler.BoilerDetail?.SubDivisionId != null)
+                                        subDivisionId = parentBoiler.BoilerDetail.SubDivisionId.Value;
+                                }
+                            }
+                        }
+                        // For Repair/Modification: look up via BoilerRepairModifications, then resolve parent
+                        else if (module.Name == ApplicationTypeNames.BoilerRepair || module.Name == ApplicationTypeNames.BoilerModification)
+                        {
+                            var repair = await _db.Set<BoilerRepairModification>()
+                                .FirstOrDefaultAsync(x => x.ApplicationId == appReg.ApplicationId);
+                            if (repair != null)
+                            {
+                                repair.IsESignCompleted = true;
+                                applicationUrl = repair.ApplicationPDFUrl;
+                                var parentBoiler = await _db.Set<BoilerRegistration>()
+                                    .Include(b => b.BoilerDetail)
+                                    .Where(x => x.BoilerRegistrationNo == repair.BoilerRegistrationNo && x.Status == "Approved")
+                                    .OrderByDescending(x => x.Version)
+                                    .FirstOrDefaultAsync();
+                                if (parentBoiler != null)
+                                {
+                                    if (string.IsNullOrEmpty(applicationUrl))
+                                        applicationUrl = parentBoiler.ApplicationPDFUrl;
+                                    if (parentBoiler.BoilerDetail?.SubDivisionId != null)
+                                        subDivisionId = parentBoiler.BoilerDetail.SubDivisionId.Value;
+                                }
+                            }
+                        }
+                        else
+                        {
+                            // Inspection or other boiler sub-types stored in BoilerRegistrations
+                            var boilerReg = await _db.Set<BoilerRegistration>()
+                                .Include(b => b.BoilerDetail)
+                                .FirstOrDefaultAsync(x => x.ApplicationId == appReg.ApplicationId);
+                            if (boilerReg != null)
+                            {
+                                boilerReg.IsESignCompleted = true;
+                                boilerReg.UpdatedAt = DateTime.Now;
+                                applicationUrl = boilerReg.ApplicationPDFUrl;
+                                if (boilerReg.BoilerDetail?.SubDivisionId != null)
+                                    subDivisionId = boilerReg.BoilerDetail.SubDivisionId.Value;
+                            }
                         }
                         totalWorkers = 60;
                         factoryTypeId = Guid.Parse("C3AE3BD6-E45D-4D61-A09C-25365A7EA099");

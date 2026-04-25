@@ -154,6 +154,7 @@ namespace RajFabAPI.DTOs
 
         public string Status { get; set; } = null!;
         public DateTime CreatedAt { get; set; }
+        public string? ApplicationPDFUrl { get; set; }
         public GetBoilerResponseDto? BoilerDetails { get; set; }
 
         public List<ApplicationHistory> ApplicationHistory { get; set; } = new();
@@ -196,6 +197,7 @@ public class BoilerRepairResponseDto
         public string? OperationEngineerCertificatePath { get; set; }
         public string? RepairDocumentPath { get; set; }
 
+        public string? ApplicationPDFUrl { get; set; }
         public DateTime CreatedAt { get; set; }
 
         public PersonDetailDto? Repairer { get; set; }
