@@ -1534,7 +1534,6 @@ namespace RajFabAPI.Services
                 ClosureReportPath = closure.ClosureReportPath,
                 Status = closure.Status,
                 CreatedAt = closure.CreatedAt,
-                ApplicationPDFUrl = closure.ApplicationPDFUrl,
                 BoilerDetails = boilerDetails,
                 ApplicationHistory = applicationHistory,
                 TransactionHistory = transactionHistory
@@ -1759,7 +1758,6 @@ namespace RajFabAPI.Services
                 AttendantCertificatePath = repair.AttendantCertificatePath,
                 OperationEngineerCertificatePath = repair.OperationEngineerCertificatePath,
                 RepairDocumentPath = repair.RepairDocumentPath,
-                ApplicationPDFUrl = repair.ApplicationPDFUrl,
 
                 CreatedAt = repair.CreatedAt,
 
@@ -1885,37 +1883,6 @@ namespace RajFabAPI.Services
 
         public async Task<string> GenerateBoilerApplicationPdfAsync(string applicationId)
         {
-            string? closureOriginalAppId = null;
-            string? repairOriginalAppId = null;
-
-            // For Closure applications: resolve to parent boiler registration app ID
-            var closure = await _dbcontext.BoilerClosures
-                .FirstOrDefaultAsync(c => c.ApplicationId == applicationId);
-            if (closure != null)
-            {
-                closureOriginalAppId = applicationId;
-                var parentAppId = await _dbcontext.BoilerRegistrations
-                    .Where(r => r.BoilerRegistrationNo == closure.BoilerRegistrationNo && r.Status == "Approved")
-                    .OrderByDescending(r => r.Version)
-                    .Select(r => r.ApplicationId)
-                    .FirstOrDefaultAsync();
-                applicationId = parentAppId ?? applicationId;
-            }
-
-            // For Repair/Modification applications: resolve to parent boiler registration app ID
-            var repair = await _dbcontext.BoilerRepairModifications
-                .FirstOrDefaultAsync(r => r.ApplicationId == applicationId);
-            if (repair != null)
-            {
-                repairOriginalAppId = applicationId;
-                var parentAppId = await _dbcontext.BoilerRegistrations
-                    .Where(r => r.BoilerRegistrationNo == repair.BoilerRegistrationNo && r.Status == "Approved")
-                    .OrderByDescending(r => r.Version)
-                    .Select(r => r.ApplicationId)
-                    .FirstOrDefaultAsync();
-                applicationId = parentAppId ?? applicationId;
-            }
-
             var boilerReg = await _dbcontext.BoilerRegistrations
                 .Include(b => b.BoilerDetail)
                 .Include(b => b.Persons)
@@ -1996,19 +1963,6 @@ namespace RajFabAPI.Services
             // Save URL back to DB
             boilerReg.ApplicationPDFUrl = fileUrl;
             boilerReg.UpdatedAt = DateTime.Now;
-
-            // Also save PDF URL to the closure/repair record if this was triggered from one
-            if (closureOriginalAppId != null && closure != null)
-            {
-                closure.ApplicationPDFUrl = fileUrl;
-                closure.UpdatedAt = DateTime.Now;
-            }
-            if (repairOriginalAppId != null && repair != null)
-            {
-                repair.ApplicationPDFUrl = fileUrl;
-                repair.UpdatedAt = DateTime.Now;
-            }
-
             await _dbcontext.SaveChangesAsync();
 
             return filePath;

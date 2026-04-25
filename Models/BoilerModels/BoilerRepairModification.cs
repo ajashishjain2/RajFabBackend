@@ -27,10 +27,6 @@ namespace RajFabAPI.Models.BoilerModels
 
         public string Status { get; set; } = "Pending";
 
-        public string? ApplicationPDFUrl { get; set; }
-        public bool IsPaymentCompleted { get; set; } = false;
-        public bool IsESignCompleted { get; set; } = false;
-
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
     }
