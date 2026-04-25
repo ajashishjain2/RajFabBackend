@@ -2584,3 +2584,31 @@ BEGIN
     VALUES (NEWID(), 'Boiler Certificate Application', 1, GETDATE(), GETDATE());
 END
 GO
+-- ============================================================
+-- Add ApplicationPDFUrl, IsPaymentCompleted, IsESignCompleted
+-- to BoilerClosures and BoilerRepairModifications
+-- ============================================================
+
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'BoilerClosures' AND COLUMN_NAME = 'ApplicationPDFUrl')
+    ALTER TABLE [dbo].[BoilerClosures] ADD [ApplicationPDFUrl] NVARCHAR(500) NULL;
+GO
+
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'BoilerClosures' AND COLUMN_NAME = 'IsPaymentCompleted')
+    ALTER TABLE [dbo].[BoilerClosures] ADD [IsPaymentCompleted] BIT NOT NULL DEFAULT 0;
+GO
+
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'BoilerClosures' AND COLUMN_NAME = 'IsESignCompleted')
+    ALTER TABLE [dbo].[BoilerClosures] ADD [IsESignCompleted] BIT NOT NULL DEFAULT 0;
+GO
+
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'BoilerRepairModifications' AND COLUMN_NAME = 'ApplicationPDFUrl')
+    ALTER TABLE [dbo].[BoilerRepairModifications] ADD [ApplicationPDFUrl] NVARCHAR(500) NULL;
+GO
+
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'BoilerRepairModifications' AND COLUMN_NAME = 'IsPaymentCompleted')
+    ALTER TABLE [dbo].[BoilerRepairModifications] ADD [IsPaymentCompleted] BIT NOT NULL DEFAULT 0;
+GO
+
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'BoilerRepairModifications' AND COLUMN_NAME = 'IsESignCompleted')
+    ALTER TABLE [dbo].[BoilerRepairModifications] ADD [IsESignCompleted] BIT NOT NULL DEFAULT 0;
+GO
