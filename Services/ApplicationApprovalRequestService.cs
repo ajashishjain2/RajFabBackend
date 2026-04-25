@@ -1019,7 +1019,7 @@ namespace RajFabAPI.Services
             }
             else if (moduleName == ApplicationTypeNames.BoilerRegistration)
             {
-                var app = await _db.BoilerRegistrations.FindAsync(applicationId);
+                var app = await _db.BoilerRegistrations.FirstOrDefaultAsync(b => b.ApplicationId == applicationId);
                 if (app == null) return;
 
                 var boiler = await _db.BoilerDetails
